@@ -15,6 +15,28 @@
     return '<div><label class="field-label">' + label + '</label>' + input + '</div>';
   };
 
+  const decisionTime = function (value) {
+    if (!value) return '—';
+    try { return new Date(value).toLocaleTimeString('ar-AE', { hour: '2-digit', minute: '2-digit' }); }
+    catch (e) { return '—'; }
+  };
+  const decisionRows = function (list) {
+    return '<div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الطالب</th><th>المخالفة المحذوفة</th><th>النقاط المردودة</th><th>الرصيد</th><th>صاحب القرار</th><th>السبب</th></tr></thead><tbody>' +
+      (list.map(function (x) {
+        const deg = R.degrees[x.degree];
+        return '<tr><td>' + fmt(x.decidedAt) + '<span class="sub">' + esc(decisionTime(x.decidedAt)) + '</span></td>' +
+          '<td><strong>' + esc(x.studentName || '—') + '</strong><span class="sub">' + esc(x.className || '—') + '</span></td>' +
+          '<td>' + esc(deg ? deg.title : 'مخالفة') + '<span class="sub">' + esc(x.itemText || '—') + '</span><span class="sub">سُجّلت بواسطة: ' + esc(x.recordedBy || '—') + ' — ' + esc(x.recordedAt || '—') + '</span></td>' +
+          '<td><span class="badge ok">+' + esc(x.points) + '</span></td>' +
+          '<td>' + esc(x.balanceBefore == null ? '—' : x.balanceBefore) + ' ← ' + esc(x.balanceAfter == null ? '—' : x.balanceAfter) + '</td>' +
+          '<td><strong>' + esc(x.actorName || '—') + '</strong><span class="sub">' + esc(x.actorRole || '—') + '</span></td>' +
+          '<td>' + esc(x.reason || '—') + '</td></tr>';
+      }).join('') || '<tr><td colspan="7" class="empty">لا توجد قرارات حذف بعد</td></tr>') + '</tbody></table></div>';
+  };
+  const sortedDecisions = function () {
+    return (S.state.decisionLog || []).slice().sort(function (a, b) { return String(b.decidedAt || '').localeCompare(String(a.decidedAt || '')); });
+  };
+
   /* ---------- نموذج الطالب ---------- */
   m.studentForm = function (id) {
     const st = id ? S.findStudent(id) : null;
@@ -62,8 +84,41 @@
       '<tr><th>التصعيد</th><td>' + (r.escalated ? 'تم فتح ملف دراسة حالة' : 'لا يوجد تصعيد') + '</td></tr>' +
       '</tbody></table></div>' +
       '<div class="form-actions" style="margin-top:14px"><button class="btn btn-success" data-action="compose-notification" data-id="' + r.id + '" data-record="1">' + icon('bell', 13) + ' إشعار ولي الأمر</button>' +
-      (S.ui.role === 'principal' && r.degree >= 3 && !r.approved ? '<button class="btn btn-primary" data-action="approve-record" data-id="' + r.id + '">اعتماد العقوبة</button>' : '') + '</div>';
+      (S.ui.role === 'principal' && r.degree >= 3 && !r.approved ? '<button class="btn btn-primary" data-action="approve-record" data-id="' + r.id + '">اعتماد العقوبة</button>' : '') +
+      (typeof S.canManageRecordDecisions === 'function' && S.canManageRecordDecisions() && r.type === 'violation' ? '<button class="btn btn-danger" data-action="delete-record" data-id="' + r.id + '">حذف المخالفة ورد النقاط</button>' : '') + '</div>';
     S.openModal('تفاصيل السجل', body, foot());
+  };
+
+  /* ---------- حذف مخالفة ورد النقاط ---------- */
+  m.confirmRecordDelete = function (id) {
+    const r = S.state.records.find(function (x) { return x.id === id && x.type === 'violation'; });
+    if (!r) return;
+    if (typeof S.canManageRecordDecisions !== 'function' || !S.canManageRecordDecisions()) {
+      S.toast('هذا القرار غير متاح لحسابك', 'error'); return;
+    }
+    const st = S.findStudent(r.studentId) || {};
+    const body = '<div class="inline-note warn">سيتم حذف هذه المخالفة نهائياً، وإعادة <strong>' + esc(r.points) + '</strong> نقطة إلى رصيد الطالب، وتسجيل القرار باسمك مع السبب.</div>' +
+      '<div class="table-wrap" style="margin:12px 0"><table><tbody>' +
+      '<tr><th>الطالب</th><td>' + esc(st.name || '—') + ' — ' + esc(S.classLabel(st.className)) + '</td></tr>' +
+      '<tr><th>المخالفة</th><td>' + esc(R.degrees[r.degree] ? R.degrees[r.degree].title : 'مخالفة') + ' — ' + esc(r.itemText) + '</td></tr>' +
+      '<tr><th>التاريخ والمسجّل</th><td>' + fmt(r.date) + ' — ' + esc(r.teacher) + '</td></tr>' +
+      '<tr><th>الرصيد الحالي</th><td>' + esc(st.balance == null ? '—' : st.balance) + ' ← ' + esc(S.projectedBalanceWithout(r)) + ' بعد الرد</td></tr>' +
+      '</tbody></table></div>' +
+      '<form data-form="record-delete" data-id="' + r.id + '">' +
+      field('سبب الحذف ورد النقاط *', '<textarea name="reason" required style="min-height:110px" placeholder="مثال: تم تصحيح خطأ في تسجيل المخالفة بعد مراجعة ولي الأمر"></textarea>') +
+      '<div class="form-actions"><button class="btn btn-danger" type="submit">' + icon('x', 14) + ' تأكيد الحذف ورد النقاط</button></div></form>';
+    S.openModal('تأكيد حذف المخالفة ورد النقاط', body, foot(), true);
+  };
+
+  /* ---------- سجل قرارات الحذف ---------- */
+  m.decisionLog = function () {
+    if (typeof S.canManageRecordDecisions !== 'function' || !S.canManageRecordDecisions()) {
+      S.toast('هذا القرار غير متاح لحسابك', 'error'); return;
+    }
+    const list = sortedDecisions();
+    const body = '<div class="inline-note">كل قرارات حذف المخالفات ورد النقاط موثقة باسم صاحب القرار والسبب والتغيّر في رصيد الطالب.</div>' +
+      '<div style="margin-top:12px">' + decisionRows(list) + '</div>';
+    S.openModal('سجل قرارات حذف المخالفات', body, foot('<button type="button" class="btn" data-action="print-decision-log">' + icon('download', 14) + ' طباعة السجل</button>'), true);
   };
 
   /* ---------- ملف الطالب ---------- */
@@ -136,6 +191,13 @@
   const signRow = function () {
     return '<div class="sign"><div>المرشد الأكاديمي<br><strong>' + esc(S.state.settings.counselor) + '</strong><br><br>التوقيع: …………………</div>' +
       '<div>مدير المدرسة<br><strong>' + esc(S.state.settings.principal) + '</strong><br><br>التوقيع: …………………</div></div>';
+  };
+
+  d.decisionLog = function () {
+    if (typeof S.canManageRecordDecisions !== 'function' || !S.canManageRecordDecisions()) {
+      S.toast('هذا القرار غير متاح لحسابك', 'error'); return;
+    }
+    S.printWindow(S.printDocWrap(docHead('سجل قرارات حذف المخالفات') + decisionRows(sortedDecisions()) + signRow()));
   };
 
   d.warning = function (id) {

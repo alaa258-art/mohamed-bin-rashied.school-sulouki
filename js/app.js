@@ -57,6 +57,11 @@
     const r = R.roles.find(function (x) { return x.id === S.ui.role; });
     return r ? r.name : S.ui.role;
   };
+  const canManageRecordDecisions = function () {
+    return S.ui.role === 'principal' || S.ui.role === 'counselor' || isDeveloper();
+  };
+  const decisionActorRole = function () { return isDeveloper() ? 'المصمم والمطور' : roleName(); };
+  S.canManageRecordDecisions = canManageRecordDecisions;
   const defaultView = function (role) {
     if (isPortalRole(role)) return 'portal';
     if (role === 'teacher') return 'newViolation';
@@ -362,10 +367,16 @@
       return;
     }
     if (a === 'lang-toggle') {
+      const wasModalOpen = !$('#modal-root').hidden;
+      if (wasModalOpen) S.closeModal();
       S.ui.lang = S.ui.lang === 'ar' ? 'en' : 'ar';
       S.state.lang = S.ui.lang; S.saveState();
       if (S.ui.logged) render(); else renderLogin();
       applyLangAndTheme();
+      if (wasModalOpen) {
+        S.rerenderModal();
+        if (window.I18N) I18N.translate($('#modal-root'), S.ui.lang);
+      }
       return;
     }
     if (a === 'theme-toggle') {
@@ -423,6 +434,18 @@
     }
     if (a === 'view-file') { S.modals.studentFile(id); return; }
     if (a === 'record-detail') { S.modals.recordDetail(id); return; }
+    if (a === 'delete-record') {
+      if (!canManageRecordDecisions()) { S.toast('هذا القرار غير متاح لحسابك', 'error'); return; }
+      S.modals.confirmRecordDelete(id); return;
+    }
+    if (a === 'decision-log') {
+      if (!canManageRecordDecisions()) { S.toast('هذا القرار غير متاح لحسابك', 'error'); return; }
+      S.modals.decisionLog(); return;
+    }
+    if (a === 'print-decision-log') {
+      if (!canManageRecordDecisions()) { S.toast('هذا القرار غير متاح لحسابك', 'error'); return; }
+      S.docs.decisionLog(); return;
+    }
     if (a === 'compose-notification') { S.modals.composeNotification(el.dataset.record ? null : id, el.dataset.record ? id : null); return; }
     if (a === 'copy-notification') {
       const n = S.state.notifications.find(function (x) { return x.id === id; });
@@ -599,6 +622,39 @@
       st.studentPhone = get('studentPhone') || st.studentPhone;
       S.saveState(); S.closeModal(); render();
       S.toast('تم تحديث بيانات التواصل مع ولي الأمر', 'success');
+      return;
+    }
+
+    if (form === 'record-delete') {
+      if (!canManageRecordDecisions()) { S.toast('هذا القرار غير متاح لحسابك', 'error'); return; }
+      const rec = S.state.records.find(function (x) { return x.id === f.dataset.id && x.type === 'violation'; });
+      if (!rec) { S.toast('المخالفة غير موجودة', 'error'); return; }
+      const reason = get('reason');
+      if (!reason) { S.toast('يرجى كتابة سبب الحذف ورد النقاط', 'error'); return; }
+      const st = S.findStudent(rec.studentId);
+      const before = st ? st.balance : null;
+      const after = S.projectedBalanceWithout(rec);
+      const actor = S.currentUser() || {};
+      const decidedAt = new Date().toISOString();
+      S.state.decisionLog.unshift({
+        id: S.uid('dec'), action: 'حذف مخالفة ورد نقاط', recordId: rec.id,
+        studentId: rec.studentId, studentName: st ? st.name : '', className: st ? st.className : '',
+        itemText: rec.itemText, degree: rec.degree, points: Number(rec.points) || 0,
+        recordedBy: rec.teacher, recordedAt: rec.date + (rec.time ? ' ' + rec.time : ''),
+        actorId: actor.id || null, actorName: actor.name || '—', actorRole: decisionActorRole(),
+        reason: reason, balanceBefore: before, balanceAfter: after, decidedAt: decidedAt
+      });
+      S.state.cases.forEach(function (c) {
+        if (Array.isArray(c.recordIds) && c.recordIds.indexOf(rec.id) >= 0) {
+          c.recordIds = c.recordIds.filter(function (rid) { return rid !== rec.id; });
+          const note = 'حُذفت المخالفة ورُدّت النقاط بقرار ' + (actor.name || 'إدارة المدرسة') + ': ' + reason;
+          c.notes = c.notes ? c.notes + '\n' + note : note;
+        }
+      });
+      S.state.records = S.state.records.filter(function (x) { return x.id !== rec.id; });
+      S.state.notifications = S.state.notifications.filter(function (n) { return n.recordId !== rec.id; });
+      S.recalcAll(); S.saveState(); S.closeModal(); render();
+      S.toast('تم حذف المخالفة ورد النقاط للطالب', 'success');
       return;
     }
 

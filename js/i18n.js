@@ -560,7 +560,32 @@
     '80 — إيجابي': '80 — Positive',
     '100 — متميز': '100 — Excellent',
     'خطوات قصيرة، أثر كبير': 'Short steps, lasting impact',
-    'نقاط تعويضية': 'Compensatory points'
+    'نقاط تعويضية': 'Compensatory points',
+
+    /* حذف المخالفات ورد النقاط */
+    'سجل القرارات': 'Decision log',
+    'حذف ورد النقاط': 'Delete & restore',
+    'حذف المخالفة ورد النقاط': 'Delete concern & restore points',
+    'تأكيد حذف المخالفة ورد النقاط': 'Confirm concern deletion & point restore',
+    'هذا القرار غير متاح لحسابك': 'This decision is not available for your account',
+    'المخالفة غير موجودة': 'Concern not found',
+    'يرجى كتابة سبب الحذف ورد النقاط': 'Please enter a reason for deletion and point restore',
+    'تم حذف المخالفة ورد النقاط للطالب': 'Concern deleted and points restored to the student',
+    'سبب الحذف ورد النقاط *': 'Reason for deletion & point restore *',
+    'تأكيد الحذف ورد النقاط': 'Confirm deletion & restore',
+    'سجل قرارات حذف المخالفات': 'Concern deletion decision log',
+    'طباعة السجل': 'Print log',
+    'كل قرارات حذف المخالفات ورد النقاط موثقة باسم صاحب القرار والسبب والتغيّر في رصيد الطالب.': 'All concern deletion and point restoration decisions are recorded with the decision maker, reason and the change in the student’s score.',
+    'لا توجد قرارات حذف بعد': 'No deletion decisions yet',
+    'المخالفة المحذوفة': 'Deleted concern',
+    'النقاط المردودة': 'Points restored',
+    'صاحب القرار': 'Decision maker',
+    'السبب': 'Reason',
+    'سُجّلت بواسطة:': 'Recorded by:',
+    'بعد الرد': 'after restore',
+    'الرصيد الحالي': 'Current score',
+    'التاريخ والمسجّل': 'Date & recorder',
+    'المصمم والمطور': 'Designer & developer'
   };
 
   function t(text, lang) {

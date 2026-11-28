@@ -236,6 +236,8 @@
       return true;
     }).sort(function (a, b) { return (b.date + b.time).localeCompare(a.date + a.time); });
     return head('سجل المخالفات والسلوكيات', 'أرشيف إلكتروني كامل لكل الطلاب',
+      (typeof S.canManageRecordDecisions === 'function' && S.canManageRecordDecisions() ?
+        '<button class="btn" data-action="decision-log">' + icon('file', 14) + ' سجل القرارات</button> ' : '') +
       '<button class="btn" data-action="export-records">' + icon('download') + ' تصدير CSV</button>') +
       '<div class="card"><div class="card-head"><h3>' + icon('list') + ' السجلات</h3><span class="hint">' + list.length + ' سجل</span></div><div class="card-body tight">' +
       '<div class="toolbar">' +
@@ -253,6 +255,8 @@
           '<td>' + (r.type === 'violation' ? '-' : '+') + r.points + '</td><td>' + esc(r.teacher) + '</td><td>' + statusBadge(r) + '</td>' +
           '<td class="no-print">' + (S.ui.role === 'principal' && r.type === 'violation' && r.degree >= 3 && !r.approved ?
             '<button class="btn btn-sm btn-success" data-action="approve-record" data-id="' + r.id + '">اعتماد</button> ' : '') +
+          (typeof S.canManageRecordDecisions === 'function' && S.canManageRecordDecisions() && r.type === 'violation' ?
+            '<button class="btn btn-sm btn-danger" data-action="delete-record" data-id="' + r.id + '">حذف ورد النقاط</button> ' : '') +
           '<button class="btn btn-sm" data-action="record-detail" data-id="' + r.id + '">تفاصيل</button> ' +
           '<button class="btn btn-sm" data-action="compose-notification" data-id="' + r.id + '" data-record="1">إشعار</button></td></tr>';
       }).join('') || '<tr><td colspan="9" class="empty">لا توجد سجلات مطابقة للفلاتر</td></tr>') + '</tbody></table></div></div>';

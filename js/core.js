@@ -94,7 +94,7 @@ window.S = (function () {
       },
       users: REAL.staff.map(function (u) { return Object.assign({}, u); }),
       students: REAL.students.map(function (s) { return Object.assign({}, s, { balance: 100 }); }),
-      records: [], notifications: [], cases: []
+      records: [], notifications: [], cases: [], decisionLog: []
     };
   };
 
@@ -110,6 +110,7 @@ window.S = (function () {
     s.records = Array.isArray(s.records) ? s.records : [];
     s.notifications = Array.isArray(s.notifications) ? s.notifications : [];
     s.cases = Array.isArray(s.cases) ? s.cases : [];
+    s.decisionLog = Array.isArray(s.decisionLog) ? s.decisionLog : [];
     s.lang = s.lang === 'en' ? 'en' : 'ar';
     s.dark = !!s.dark;
     s.users.forEach(function (u) {
@@ -168,6 +169,17 @@ window.S = (function () {
     return st.balance;
   };
   const recalcAll = function () { state.students.forEach(recalcBalance); };
+  const projectedBalanceWithout = function (record) {
+    if (!record || !record.studentId) return null;
+    let b = R.thresholds.scaleStart;
+    studentRecords(record.studentId).forEach(function (r) {
+      if (r.id === record.id) return;
+      const p = Number(r.points);
+      if (!isFinite(p)) return;
+      b += r.type === 'positive' ? p : -p;
+    });
+    return Math.max(0, Math.min(100, Math.round(b)));
+  };
   const cumulative = function (id, degree) {
     return studentRecords(id).filter(function (r) { return r.type === 'violation' && r.degree === degree; })
       .reduce(function (a, r) { return a + r.points; }, 0);
@@ -400,7 +412,9 @@ window.S = (function () {
     root.appendChild(el);
     setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 3200);
   };
+  let lastModalArgs = null;
   const openModal = function (title, body, foot, wide) {
+    lastModalArgs = { title: title, body: body, foot: foot, wide: wide };
     const root = $('#modal-root');
     root.innerHTML = '<div class="modal-box ' + (wide ? 'wide' : '') + '">' +
       '<div class="modal-head"><h3>' + esc(title) + '</h3><button class="icon-btn" data-action="close-modal" aria-label="إغلاق">' + icon('x') + '</button></div>' +
@@ -409,6 +423,9 @@ window.S = (function () {
     root.hidden = false;
   };
   const closeModal = function () { const r = $('#modal-root'); r.hidden = true; r.innerHTML = ''; };
+  const rerenderModal = function () {
+    if (lastModalArgs) openModal(lastModalArgs.title, lastModalArgs.body, lastModalArgs.foot, lastModalArgs.wide);
+  };
   const download = function (filename, content, mime) {
     const blob = new Blob(['\ufeff' + content], { type: mime || 'text/plain;charset=utf-8' });
     const a = document.createElement('a');
@@ -444,7 +461,7 @@ window.S = (function () {
   api.initials = initials; api.inDays = inDays; api.icon = icon;
   api.state = state; api.saveState = saveState; api.setState = setState; api.defaultState = defaultState; api.seedState = seedState;
   api.findStudent = findStudent; api.studentRecords = studentRecords; api.counts = counts;
-  api.recalcBalance = recalcBalance; api.recalcAll = recalcAll; api.cumulative = cumulative;
+  api.recalcBalance = recalcBalance; api.recalcAll = recalcAll; api.projectedBalanceWithout = projectedBalanceWithout; api.cumulative = cumulative;
   api.checkEscalation = checkEscalation; api.fillTemplate = fillTemplate; api.messageFor = messageFor;
   api.smsFor = smsFor; api.normalizePhone = normalizePhone; api.whatsappLink = whatsappLink;
   api.currentUser = currentUser; api.scopedStudents = scopedStudents; api.visibleRecord = visibleRecord;
@@ -454,7 +471,7 @@ window.S = (function () {
   api.applyImported = applyImported; api.REAL = REAL;
   api.balanceClass = balanceClass; api.balanceBadge = balanceBadge;
   api.options = options; api.barsHTML = barsHTML; api.toast = toast;
-  api.openModal = openModal; api.closeModal = closeModal; api.download = download; api.toCSV = toCSV;
+  api.openModal = openModal; api.closeModal = closeModal; api.rerenderModal = rerenderModal; api.download = download; api.toCSV = toCSV;
   api.printWindow = printWindow; api.printDocWrap = printDocWrap;
 
   recalcAll();

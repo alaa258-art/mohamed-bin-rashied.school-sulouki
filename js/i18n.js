@@ -134,7 +134,7 @@
     'الاسم': 'Name',
     'الاسم الإنجليزي': 'English name',
     'الرقم المدرسي': 'Student number',
-    'الصف': 'Grade / class',
+    'الصف': 'Class',
     'الشعبة': 'Section',
     'الهاتف': 'Phone',
     'هاتف ولي الأمر': 'Parent phone',
@@ -538,7 +538,29 @@
     'تم تحديث حالة الإشعار': 'Notification status updated',
     'تم اعتماد العقوبة': 'Sanction approved',
     'تم رفض العقوبة وإلغاء خصمها': 'Sanction rejected and deduction removed',
-    'تم حذف الطالب وسجلاته': 'Student and records deleted'
+    'تم حذف الطالب وسجلاته': 'Student and records deleted',
+
+    /* التحديثات الجديدة: بوابة موحّدة وصلاحيات أدق */
+    'طالب / ولي أمر': 'Student / Parent',
+    'الطلبة وأولياء الأمور': 'Students & parents',
+    'الدخول برقم الطالب أو هاتف ولي الأمر': 'Sign in with student number or parent phone',
+    'الطالب أو ولي الأمر: يدخل برقم الطالب المدرسي أو رقم هاتف ولي الأمر لعرض بيانات الطالب فقط.': 'Student or parent: sign in with the student number or parent phone to view that student’s record only.',
+    'أدخل رقم الطالب المدرسي أو رقم هاتف ولي الأمر لعرض بيانات الطالب فقط.': 'Enter the student number or parent phone to view that student’s record only.',
+    'بوابة الطالب وولي الأمر': 'Student & parent portal',
+    'هذه البيانات خاصة بالطالب المرتبط بحسابك فقط': 'This data is private to the student linked to your account',
+    'يرجى تسجيل الدخول برقم الطالب المدرسي أو رقم هاتف ولي الأمر لعرض بيانات الطالب فقط.': 'Sign in with the student number or parent phone to view that student’s record only.',
+    'بحث بالاسم أو الرقم': 'Search by name or number',
+    'بحث بالصف أو الشعبة': 'Search by class or section',
+    'هذه الصفحة غير متاحة لحسابك': 'This page is not available for your account',
+    'بيانات الطالب فقط': 'Student data only',
+    'التقدم السلوكي': 'Behavior progress',
+    'السجل السلوكي': 'Behavior record',
+    'ترتيب السلوك:': 'Behavior rank:',
+    '0 — خطر': '0 — At risk',
+    '80 — إيجابي': '80 — Positive',
+    '100 — متميز': '100 — Excellent',
+    'خطوات قصيرة، أثر كبير': 'Short steps, lasting impact',
+    'نقاط تعويضية': 'Compensatory points'
   };
 
   function t(text, lang) {

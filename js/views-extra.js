@@ -80,72 +80,60 @@
       '<button class="btn btn-danger" data-action="reset-data">إعادة الضبط للبيانات الرسمية</button></div></div></div>';
   };
 
-  /* ---------------- بوابة الطالب ---------------- */
-  v.studentPortal = function () {
+  /* ---------------- بوابة الطالب وولي الأمر الموحّدة ---------------- */
+  v.portal = function () {
     const st = S.ui.portalStudentId ? S.findStudent(S.ui.portalStudentId) : null;
-    if (!st) return head('بوابة الطالب', 'هذه البيانات خاصة بحسابك فقط') +
-      '<div class="card"><div class="empty"><span class="big">🔒</span>يرجى تسجيل الدخول برقمك المدرسي أو رقم هاتف ولي الأمر لعرض بياناتك.</div></div>';
+    if (!st) return head('بوابة الطالب وولي الأمر', 'هذه البيانات خاصة بالطالب المرتبط بحسابك فقط') +
+      '<div class="card portal-empty"><div class="empty"><span class="big">🔒</span>' +
+      'يرجى تسجيل الدخول برقم الطالب المدرسي أو رقم هاتف ولي الأمر لعرض بيانات الطالب فقط.</div></div>';
     S.ui.portalStudentId = st.id;
     const rs = S.studentRecords(st.id);
     const c = S.counts(st.id);
+    const notes = S.state.notifications.filter(function (n) { return n.studentId === st.id; }).slice(0, 6);
+    const week = rs.filter(function (r) { return S.inDays(r.date, 7); });
     const cls = S.balanceClass(st.balance);
+    const clsName = S.classLabel(st.className);
     const quote = R.defaultMessages.motivation[new Date().getDate() % R.defaultMessages.motivation.length];
     const rank = S.state.students.slice().sort(function (a, b) { return (b.balance || 0) - (a.balance || 0); }).findIndex(function (x) { return x.id === st.id; }) + 1;
-    return head('مرحباً ' + st.name, 'رصيدك السلوكي ومتابعة الأستاذ أحمد المغاوري',
+    const level = cls === 'high' ? 'إيجابي' : (cls === 'mid' ? 'يحتاج متابعة' : 'خطر');
+    return head('بوابة الطالب وولي الأمر', 'تابع الرصيد والسجل والإشعارات — ' + esc(S.state.settings.school),
+      '<span class="top-chip">' + icon('shield', 13) + ' بيانات الطالب فقط</span>' +
       '<button class="btn" data-action="nav" data-view="regulation">' + icon('book') + ' اللائحة</button>') +
-      '<div class="student-hero"><div class="av">' + esc(S.initials(st.name)) + '</div><div><h1>' + esc(st.name) + '</h1><p>الصف ' + esc(st.className) + ' — ' + esc(st.studentNo) + ' — ' + esc(S.state.settings.year) + '</p>' +
-      '<span class="badge gold" style="margin-top:6px">ترتيبك في السلوك: ' + rank + '</span></div>' +
+      '<div class="portal-shell">' +
+      '<div class="student-hero portal-hero"><div class="av">' + esc(S.initials(st.name)) + '</div>' +
+      '<div class="portal-who"><span class="portal-kicker">ملف الطالب</span><h1>' + esc(st.name) + '</h1>' +
+      '<p>' + esc(clsName) + ' — ' + esc(st.nameEn || '') + ' — ' + esc(st.studentNo) + ' — ' + esc(S.state.settings.year) + '</p>' +
+      '<span class="badge gold">ترتيب السلوك: ' + rank + '</span></div>' +
       '<div class="score"><b>' + st.balance + '</b><small>من 100 درجة سلوكية</small></div></div>' +
-      (cls === 'low' ? '<div class="inline-note danger" style="margin-top:16px"><strong>تنبيه هام:</strong> رصيدك وصل إلى المستوى غير المقبول. يرجى مراجعة الأستاذ أحمد المغاوري (المرشد الأكاديمي) لوضع خطة تحسين.</div>' : '') +
-      '<div class="grid grid-4" style="margin-top:16px">' +
-      stat('alert', c.violations, 'مخالفات مسجلة', c.violations ? 'danger' : '') +
+      (cls === 'low' ? '<div class="inline-note danger portal-alert"><strong>تنبيه هام:</strong> الرصيد وصل إلى المستوى غير المقبول. يرجى التواصل مع الأستاذ أحمد المغاوري، المرشد الأكاديمي، لوضع خطة تحسين.</div>' : '') +
+      '<div class="grid grid-4 portal-stats">' +
+      stat('alert', c.violations, 'مخالفات خلال العام', c.violations ? 'danger' : '') +
       stat('star', '+' + c.points, 'نقاط إيجابية', 'success') +
-      stat('trophy', rank, 'ترتيبك في المدرسة', 'gold') +
-      stat('heart', st.balance >= R.thresholds.positiveBalance ? 'مميز' : 'يحتاج تحسناً', 'مستوى السلوك', st.balance >= R.thresholds.positiveBalance ? 'success' : 'warn') + '</div>' +
-      '<div class="grid grid-2" style="margin-top:16px"><div class="quote"><div>' + icon('spark', 26) + '</div><p>' + esc(quote) + '</p><small>رسالة تحفيزية من المرشد الأكاديمي</small></div>' +
-      '<div class="card"><div class="card-head"><h3>' + icon('chart') + ' تقدمك السلوكي</h3></div><div class="card-body">' +
-      '<div style="font-size:12px;color:var(--muted);margin-bottom:8px">الرصيد الحالي</div><div class="progress ' + (cls === 'high' ? '' : cls) + '" style="height:16px"><i style="width:' + st.balance + '%"></i></div>' +
-      '<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:8px"><span>0 - خطر</span><span>80 - إيجابي</span><span>100 - متميز</span></div>' +
-      '<div class="inline-note" style="margin-top:14px">النقاط الإيجابية ترفع رصيدك، والمخالفات تخصم منه. حافظ على انضباطك للوصول إلى لوحة الشرف.</div></div></div></div>' +
-      '<div class="card"><div class="card-head"><h3>' + icon('clock') + ' سجلك السلوكي</h3><span class="hint">آخر 12 حدثاً</span></div><div class="card-body"><div class="timeline">' +
+      stat('clock', week.length, 'أحداث آخر 7 أيام', 'gold') +
+      stat('heart', level, 'تقييم السلوك', cls === 'high' ? 'success' : (cls === 'mid' ? 'warn' : 'danger')) + '</div>' +
+      '<div class="grid grid-2 portal-grid"><div class="quote portal-quote"><div>' + icon('spark', 26) + '</div><p>' + esc(quote) + '</p>' +
+      '<small>رسالة تحفيزية من المرشد الأكاديمي</small></div>' +
+      '<div class="card progress-card"><div class="card-head"><h3>' + icon('chart') + ' التقدم السلوكي</h3><span class="hint">' + esc(level) + '</span></div><div class="card-body">' +
+      '<div style="font-size:12px;color:var(--muted);margin-bottom:8px">الرصيد الحالي</div>' +
+      '<div class="progress ' + (cls === 'high' ? '' : cls) + '" style="height:16px"><i style="width:' + st.balance + '%"></i></div>' +
+      '<div class="progress-scale"><span>0 — خطر</span><span>80 — إيجابي</span><span>100 — متميز</span></div>' +
+      '<div class="inline-note" style="margin-top:14px">النقاط الإيجابية ترفع الرصيد، والمخالفات تخصم منه. حافظ على الانضباط للوصول إلى لوحة الشرف.</div></div></div></div>' +
+      '<div class="grid grid-2 portal-grid"><div class="card"><div class="card-head"><h3>' + icon('clock') + ' السجل السلوكي</h3><span class="hint">آخر 12 حدثاً</span></div><div class="card-body"><div class="timeline">' +
       (rs.slice(0, 12).map(function (r) {
         const d = R.degrees[r.degree];
         return '<div class="tl-item ' + r.type + '"><div class="tl-head">' + esc(r.type === 'violation' ? (d && d.title) : 'سلوك إيجابي') +
           ' <span class="badge ' + (r.type === 'violation' ? 'g' + r.degree : 'ok') + '">' + (r.type === 'violation' ? '-' : '+') + r.points + '</span></div>' +
           '<div class="tl-sub">' + fmt(r.date) + ' — ' + esc(r.teacher) + '</div><div class="tl-text">' + esc(r.itemText) + '</div></div>';
-      }).join('') || '<div class="empty">لا توجد أحداث مسجلة بعد — واصل التميز</div>') + '</div></div></div>';
-  };
-
-  /* ---------------- بوابة ولي الأمر ---------------- */
-  v.parentPortal = function () {
-    const st = S.ui.portalStudentId ? S.findStudent(S.ui.portalStudentId) : null;
-    if (!st) return head('متابعة ابني', 'هذه البيانات خاصة بحسابك فقط') +
-      '<div class="card"><div class="empty"><span class="big">🔒</span>يرجى تسجيل الدخول برقم الطالب المدرسي لعرض مستوى ابنك.</div></div>';
-    S.ui.portalStudentId = st.id;
-    const c = S.counts(st.id);
-    const notes = S.state.notifications.filter(function (n) { return n.studentId === st.id; }).slice(0, 8);
-    const week = S.studentRecords(st.id).filter(function (r) { return S.inDays(r.date, 7); });
-    const cls = S.balanceClass(st.balance);
-    return head('متابعة ابني', 'تحديثات مباشرة من الأستاذ أحمد المغاوري — المرشد الأكاديمي',
-      '<span class="top-chip">' + icon('shield', 13) + ' بيانات ابنك فقط</span>') +
-      '<div class="student-hero"><div class="av">' + esc(S.initials(st.name)) + '</div><div><h1>' + esc(st.name) + '</h1><p>الصف ' + esc(st.className) + ' — ' + esc(st.studentNo) + '</p></div>' +
-      '<div class="score"><b>' + st.balance + '</b><small>رصيد السلوك من 100</small></div></div>' +
-      '<div class="grid grid-4" style="margin-top:16px">' +
-      stat('alert', c.violations, 'مخالفات خلال العام', c.violations ? 'danger' : '') +
-      stat('star', '+' + c.points, 'نقاط إيجابية', 'success') +
-      stat('clock', week.length, 'أحداث آخر 7 أيام', 'gold') +
-      stat('heart', cls === 'high' ? 'إيجابي' : (cls === 'mid' ? 'يحتاج متابعة' : 'خطر'), 'تقييم السلوك', cls === 'high' ? 'success' : (cls === 'mid' ? 'warn' : 'danger')) + '</div>' +
-      '<div class="grid grid-2" style="margin-top:16px"><div class="card"><div class="card-head"><h3>' + icon('bell') + ' الإشعارات المستلمة</h3></div><div class="card-body">' +
+      }).join('') || '<div class="empty">لا توجد أحداث مسجلة بعد — واصل التميز</div>') + '</div></div></div>' +
+      '<div class="portal-side"><div class="card"><div class="card-head"><h3>' + icon('bell') + ' الإشعارات المستلمة</h3></div><div class="card-body portal-notes">' +
       (notes.map(function (n) {
         return '<div class="alert-item ' + (n.status === 'تم الإرسال' ? '' : 'warning') + '"><div class="meta"><strong>' + esc(n.channel) + '</strong><small>' + fmt(n.date) + ' — ' + esc(n.status) + '</small><div style="font-size:11.5px;margin-top:4px">' + esc(n.message).slice(0, 130) + '</div></div></div>';
       }).join('') || '<div class="empty">لا توجد إشعارات بعد</div>') + '</div></div>' +
       '<div class="card"><div class="card-head"><h3>' + icon('file') + ' التقرير الأسبوعي</h3><button class="btn btn-sm" data-action="print-parent-report" data-id="' + st.id + '">' + icon('print', 13) + ' طباعة</button></div><div class="card-body">' +
       '<div class="inline-note">خلال آخر 7 أيام: ' + week.filter(function (r) { return r.type === 'violation'; }).length + ' مخالفة، و' + week.filter(function (r) { return r.type === 'positive'; }).length + ' سلوك إيجابي.</div>' +
-      '<div class="timeline">' + week.slice(0, 7).map(function (r) {
-        return '<div class="tl-item ' + r.type + '"><div class="tl-head">' + esc(r.type === 'violation' ? R.degrees[r.degree].title : 'سلوك إيجابي') + '</div>' +
-          '<div class="tl-sub">' + fmt(r.date) + '</div><div class="tl-text">' + esc(r.itemText) + '</div></div>';
-      }).join('') + '</div>' +
-      '<div class="form-actions"><a class="btn btn-success" target="_blank" rel="noopener" href="' + esc(S.whatsappLink(S.state.settings.counselorPhone, 'السلام عليكم، أود متابعة مستوى سلوك ابني ' + st.name + ' في الصف ' + st.className)) + '">' + icon('phone', 13) + ' تواصل مع المرشد</a></div>' +
-      '</div></div></div>';
+      '<div class="form-actions"><a class="btn btn-success" target="_blank" rel="noopener" href="' + esc(S.whatsappLink(S.state.settings.counselorPhone, 'السلام عليكم، أود متابعة مستوى سلوك الطالب ' + st.name + ' في الصف ' + clsName)) + '">' + icon('phone', 13) + ' تواصل مع المرشد</a></div>' +
+      '</div></div></div></div></div>';
   };
+  v.studentPortal = v.portal;
+  v.parentPortal = v.portal;
 })();

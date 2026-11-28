@@ -279,9 +279,9 @@ window.S = (function () {
   };
 
   const authenticate = function (role, identifier, password) {
-    if (role === 'student' || role === 'parent') {
-      const st = findStudentByIdentifier(identifier, role === 'student');
-      if (!st) return { ok: false, msg: role === 'parent' ? 'رقم الطالب غير صحيح، يرجى المراجعة' : 'رقم الطالب أو هاتف ولي الأمر غير صحيح' };
+    if (role === 'student' || role === 'parent' || role === 'portal') {
+      const st = findStudentByIdentifier(identifier, true);
+      if (!st) return { ok: false, msg: api.ui.lang === 'en' ? 'Student number or parent phone not found' : 'رقم الطالب أو هاتف ولي الأمر غير صحيح، يرجى المراجعة' };
       return { ok: true, student: st, studentId: st.id };
     }
     const u = findUserByIdentifier(role, identifier);

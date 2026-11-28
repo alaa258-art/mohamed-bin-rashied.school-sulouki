@@ -164,8 +164,7 @@ window.SULOUKI_REG = (function () {
     { id: 'principal', name: 'مدير المدرسة', holder: 'الأستاذ عبدالله عيسى', desc: 'صلاحيات كاملة واعتماد العقوبات', icon: 'shield' },
     { id: 'counselor', name: 'المرشد الأكاديمي', holder: 'الأستاذ أحمد المغاوري', desc: 'المدير التنفيذي للنظام', icon: 'heart' },
     { id: 'teacher', name: 'معلم', holder: 'هيئة التدريس', desc: 'تسجيل المخالفات والسلوك الإيجابي', icon: 'book' },
-    { id: 'student', name: 'طالب', holder: 'طلبة المدرسة', desc: 'الاطلاع على الرصيد والتحفيز', icon: 'user' },
-    { id: 'parent', name: 'ولي أمر', holder: 'أولياء الأمور', desc: 'إشعارات ومتابعة مستوى الابن', icon: 'users' }
+    { id: 'portal', name: 'طالب / ولي أمر', holder: 'الطلبة وأولياء الأمور', desc: 'الدخول برقم الطالب أو هاتف ولي الأمر', icon: 'users' }
   ];
 
   const defaultMessages = {

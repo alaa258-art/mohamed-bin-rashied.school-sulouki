@@ -8,8 +8,8 @@
   S.views = S.views || {};
   const v = S.views;
 
-  const head = function (title, sub, actions) {
-    return '<div class="page-head"><div><h1>' + title + '</h1><p>' + sub + '</p></div>' +
+  const head = function (title, sub, actions, accent) {
+    return '<div class="page-head ' + (accent || '') + '"><div><h1>' + title + '</h1><p>' + sub + '</p></div>' +
       '<div class="toolbar no-print">' + (actions || '') + '</div></div>';
   };
   const stat = function (ico, value, label, kind) {
@@ -30,10 +30,10 @@
       return { id: s.id, label: s.name + ' – ' + S.classLabel(s.className) + ' (' + s.studentNo + ')' };
     }), selected, 'id', 'label');
   };
-  const teacherSelect = function (selected) {
-    const teachers = S.state.users.filter(function (u) { return u.role === 'teacher'; }).map(function (u) { return u.name; });
-    if (teachers.indexOf(S.currentUser().name) < 0 && S.ui.role === 'teacher') teachers.unshift(S.currentUser().name);
-    return S.options(teachers, selected || S.currentUser().name);
+  const teacherSelect = function () {
+    const u = S.currentUser();
+    const name = u ? u.name : '—';
+    return S.options([name], name);
   };
   const draftVal = function (key, def) {
     const x = S.ui.draft[key];
@@ -122,9 +122,12 @@
 
   /* ---------------- الطلاب ---------------- */
   v.students = function () {
-    const q = (S.ui.draft.studentSearch || '').trim();
+    const q = (S.ui.draft.studentSearch || '').trim().toLowerCase();
+    const qc = S.ui.draft.studentClass || 'all';
     const list = S.scopedStudents().filter(function (s) {
-      return !q || (s.name + ' ' + s.className + ' ' + s.studentNo).indexOf(q) >= 0;
+      const nameOk = !q || (s.name + ' ' + s.nameEn + ' ' + s.studentNo).toLowerCase().indexOf(q) >= 0;
+      const classOk = qc === 'all' || s.className === qc || S.classLabel(s.className).toLowerCase().indexOf(qc.toLowerCase()) >= 0;
+      return nameOk && classOk;
     });
     return head('إدارة الطلاب', 'ملفات سلوكية لكل طالب — ' + esc(S.state.settings.school),
       '<button class="btn btn-primary" data-action="add-student">' + icon('plus') + ' إضافة طالب</button>' +
@@ -132,7 +135,9 @@
       '<button class="btn" data-action="export-excel">' + icon('download') + ' تصدير Excel</button>' +
       '<button class="btn" data-action="export-pdf">' + icon('print') + ' تصدير PDF</button>' +
       '<button class="btn" data-action="import-data">' + icon('upload') + ' استيراد بيانات</button>' +
-      '<input type="text" class="select-inline" style="width:190px" placeholder="بحث بالاسم أو الصف" value="' + esc(q) + '" data-change="student-search">') +
+      '<div class="search-pair">' +
+      '<input type="text" class="select-inline" style="width:210px" placeholder="بحث بالاسم أو الرقم" value="' + esc(q) + '" data-change="student-search">' +
+      '<select class="select-inline" style="min-width:190px" data-change="student-class">' + classOptions(qc) + '</select></div>') +
       '<div class="card"><div class="card-head"><h3>' + icon('users') + ' قائمة الطلاب</h3><span class="hint">' + list.length + ' طالب</span></div>' +
       '<div class="table-wrap"><table><thead><tr><th>الطالب</th><th>الرقم المدرسي</th><th>الصف</th><th>الرصيد</th><th>مخالفات</th><th>إيجابي</th><th>ولي الأمر</th><th>إجراءات</th></tr></thead><tbody>' +
       (list.map(function (s) {
@@ -156,8 +161,9 @@
     const d = R.degrees[deg];
     const items = R.violations[deg];
     return head('تسجيل مخالفة سلوكية', 'اختر الطالب والبند من اللائحة — يتم الخصم والإشعار تلقائياً',
-      '<span class="top-chip gold">خصم ' + d.points + ' درجات</span>') +
-      '<div class="grid grid-2"><div class="card"><div class="card-head"><h3>' + icon('alert') + ' بيانات المخالفة</h3><span class="hint">3 نقرات لتسجيل المخالفة</span></div><div class="card-body">' +
+      '<span class="top-chip gold">خصم ' + d.points + ' درجات</span>', 'accent-danger') +
+      '<div class="grid grid-2"><div class="card form-card violation-theme"><div class="card-head"><h3>' + icon('alert') + ' بيانات المخالفة</h3><span class="hint">3 نقرات لتسجيل المخالفة</span></div><div class="card-body">' +
+      '<div class="form-steps"><span><b>1</b> الصف / الشعبة</span><span><b>2</b> الطالب</span><span><b>3</b> بند اللائحة</span></div>' +
       '<div class="inline-note">تنبيه: يتم احتساب الخصم فور الحفظ، ويُفتح ملف دراسة حالة عند بلوغ 10 درجات من مخالفات الدرجة الأولى أو 20 درجة من الدرجة الثانية.</div>' +
       '<form data-form="violation">' +
       '<div class="form-row three"><div><label class="field-label">الصف / الشعبة</label><select name="filterClass" data-form-field data-change="violation-class">' + classOptions(draftVal('filterClass', 'all')) + '</select></div>' +
@@ -198,8 +204,9 @@
     const idx = Number(draftVal('positiveIndex', 0));
     const pts = draftVal('points', String(S.state.settings.positivePoints));
     return head('رصد السلوك المتميز', 'الإيجابيات ترفع الرصيد وتظهر في لوحة الشرف',
-      '<span class="top-chip">النقاط المضافة: +' + esc(pts) + '</span>') +
-      '<div class="grid grid-2"><div class="card"><div class="card-head"><h3>' + icon('star') + ' تسجيل سلوك إيجابي</h3></div><div class="card-body">' +
+      '<span class="top-chip">النقاط المضافة: +' + esc(pts) + '</span>', 'accent-success') +
+      '<div class="grid grid-2"><div class="card form-card positive-theme"><div class="card-head"><h3>' + icon('star') + ' تسجيل سلوك إيجابي</h3><span class="hint">خطوات قصيرة، أثر كبير</span></div><div class="card-body">' +
+      '<div class="form-steps"><span><b>1</b> الصف / الشعبة</span><span><b>2</b> الطالب</span><span><b>3</b> السلوك المرصود</span></div>' +
       '<form data-form="positive"><div class="form-row three"><div><label class="field-label">الصف / الشعبة</label><select name="filterClass" data-form-field data-change="positive-class">' + classOptions(draftVal('filterClass', 'all')) + '</select></div>' +
       '<div><label class="field-label">الطالب</label><select name="studentId" data-form-field>' + studentSelect(draftVal('studentId'), draftVal('filterClass', 'all')) + '</select></div>' +
       '<div><label class="field-label">المعلم/المرشد</label><select name="teacher" data-form-field>' + teacherSelect(draftVal('teacher')) + '</select></div></div>' +

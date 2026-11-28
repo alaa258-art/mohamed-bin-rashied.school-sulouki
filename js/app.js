@@ -29,7 +29,7 @@
       group: 'الأدوات والمرجع', items: [
         { id: 'reports', label: 'التقارير', icon: 'chart', roles: ['principal', 'counselor'] },
         { id: 'regulation', label: 'اللائحة', icon: 'book', roles: ['principal', 'counselor', 'teacher', 'portal'] },
-        { id: 'settings', label: 'الإعدادات والنسخ', icon: 'settings', roles: ['teacher'] }
+        { id: 'settings', label: 'الإعدادات والنسخ', icon: 'settings', roles: [] }
       ]
     }
   ];
@@ -42,7 +42,7 @@
     return email === 'alaa.amoud@moe.sch.ae' || /علاء/.test(u.name || '') && /عبدالسميع/.test(u.name || '');
   };
   const allowed = function (item) {
-    if (item.id === 'settings') return isDeveloper();
+    if (isDeveloper() && (item.id === 'dashboard' || item.id === 'students' || item.id === 'settings')) return true;
     return item.roles.indexOf(S.ui.role) >= 0;
   };
   const canonicalView = function (view) {

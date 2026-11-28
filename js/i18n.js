@@ -316,7 +316,7 @@
     'توزيع المخالفات حسب الدرجة': 'Concerns by degree',
     'مقارنة إيجابي / سلبي': 'Positive / negative comparison',
     'مخالفات': 'Concerns',
-    'إيجابيات': 'Positive',
+    'إيجابيات': 'Positives',
     'ملخص حسب الصف': 'Summary by class',
     'عدد المخالفات': 'Number of concerns',
     'الدرجات المخصومة': 'Points deducted',
@@ -596,6 +596,7 @@
     'الثاني': '2',
     'الثالث': '3',
     'المخالفات': 'Concerns',
+    'مخالفات': 'Concerns',
     'الإيجابيات': 'Positives',
     'كل الفصول الدراسية': 'All terms',
     'كامل العام الدراسي': 'Full academic year',
@@ -607,7 +608,20 @@
     'نسبة من إجمالي المخالفات': 'Share of total concerns',
     'المؤشر': 'Indicator',
     'يُستخدم الفصل الدراسي في تقارير المقارنة بين الفصول الثلاثة لتحديد فترات القوة والضعف في رصد المخالفات.': 'The term is used in comparison reports to identify stronger and weaker periods of concern monitoring.',
-    'اختر الفصل الدراسي ليظهر رصده ضمن مقارنة الإيجابيات والمخالفات بين الفصول الثلاثة في التقارير.': 'Select the term so it appears in the report comparison of positives and concerns across the three terms.'
+    'اختر الفصل الدراسي ليظهر رصده ضمن مقارنة الإيجابيات والمخالفات بين الفصول الثلاثة في التقارير.': 'Select the term so it appears in the report comparison of positives and concerns across the three terms.',
+
+    /* الأشكال البصرية في التقارير */
+    'نسبة المخالفات إلى الإيجابيات': 'Concerns vs positives',
+    'إجمالي السجلات': 'Total records',
+    'مؤشر متوسط الرصيد': 'Average score indicator',
+    'متوسط رصيد الطلاب': 'Student average score',
+    'اتجاه الرصد عبر الفصول الدراسية': 'Monitoring trend across terms',
+    'توزيع المخالفات حسب الدرجة': 'Concerns by degree',
+    'خريطة حرارية: المخالفات حسب الصف والفصل': 'Heatmap: concerns by class and term',
+    'أقل كثافة': 'Lowest density',
+    'أعلى كثافة': 'Highest density',
+    'المؤشرات البصرية': 'Visual indicators',
+    'لا توجد بيانات لعرض الخريطة الحرارية': 'No data available for the heatmap'
   };
 
   function t(text, lang) {

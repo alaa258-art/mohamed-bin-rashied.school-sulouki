@@ -378,6 +378,39 @@
       return '<span class="badge muted">متوسط</span>';
     };
 
+    /* بيانات الأشكال البصرية */
+    const donutSegments = [
+      { label: 'مخالفات', value: viol.length, color: '#cf4545' },
+      { label: 'إيجابيات', value: pos.length, color: '#0f9f8f' }
+    ];
+    const balancePct = Math.max(0, Math.min(100, avg));
+    const degreeColors = { 1: '#d8a93b', 2: '#e07a45', 3: '#cf4545', 4: '#8e2424' };
+    const degreeRows = [1, 2, 3, 4].map(function (d) {
+      return {
+        label: R.degrees[d].title.replace('الدرجة ', ''),
+        value: viol.filter(function (r) { return r.degree === d; }).length,
+        color: degreeColors[d]
+      };
+    });
+    const areaSeries = [
+      { name: 'مخالفات', color: '#cf4545', values: termRows.map(function (x) { return x.violations; }) },
+      { name: 'إيجابيات', color: '#0f9f8f', values: termRows.map(function (x) { return x.positives; }) }
+    ];
+    const areaLabels = termRows.map(function (x) { return termLabel(x.short); });
+    const heatClasses = classes.filter(function (c) {
+      return allForCompare.some(function (r) { return (S.findStudent(r.studentId) || {}).className === c; });
+    });
+    const heatRows = heatClasses.map(function (c) {
+      return {
+        label: S.classLabel(c),
+        values: R.terms.map(function (term) {
+          return allForCompare.filter(function (r) {
+            return (S.findStudent(r.studentId) || {}).className === c && (r.term || S.termForDate(r.date)) === term;
+          }).length;
+        })
+      };
+    });
+
     return head('التقارير والإحصائيات', 'تقارير قابلة للطباعة والتصدير للإدارة وأولياء الأمور',
       '<button class="btn" data-action="export-records">' + icon('download') + ' تصدير CSV</button>' +
       '<button class="btn" data-action="export-excel">' + icon('download') + ' تصدير Excel</button>' +
@@ -391,6 +424,17 @@
       '<div class="grid grid-4" style="margin-bottom:18px">' +
       stat('users', students.length, 'عدد الطلاب') + stat('alert', viol.length, 'إجمالي المخالفات', 'danger') +
       stat('star', pos.length, 'السلوكيات الإيجابية', 'success') + stat('chart', avg, 'متوسط الرصيد', 'gold') + '</div>' +
+      '<div class="chart-grid">' +
+      '<div class="card"><div class="card-head"><h3>' + icon('chart') + ' نسبة المخالفات إلى الإيجابيات</h3></div><div class="card-body">' +
+      S.charts.donut(donutSegments, { center: viol.length + pos.length, centerLabel: 'إجمالي السجلات' }) + '</div></div>' +
+      '<div class="card"><div class="card-head"><h3>' + icon('shield') + ' مؤشر متوسط الرصيد</h3></div><div class="card-body">' +
+      S.charts.gauge(balancePct, { color: balancePct >= 80 ? '#0f9f8f' : (balancePct >= 40 ? '#d8a93b' : '#cf4545'), label: 'متوسط رصيد الطلاب' }) + '</div></div>' +
+      '<div class="card"><div class="card-head"><h3>' + icon('chart') + ' اتجاه الرصد عبر الفصول الدراسية</h3></div><div class="card-body">' +
+      S.charts.area(areaSeries, areaLabels) + '</div></div>' +
+      '<div class="card"><div class="card-head"><h3>' + icon('alert') + ' توزيع المخالفات حسب الدرجة</h3></div><div class="card-body">' +
+      S.charts.vbars(degreeRows) + '</div></div></div>' +
+      '<div class="card"><div class="card-head"><h3>' + icon('list') + ' خريطة حرارية: المخالفات حسب الصف والفصل</h3><span class="hint">كامل العام الدراسي</span></div><div class="card-body">' +
+      (heatRows.length ? S.charts.heatmap(heatRows, areaLabels) + '<div class="heatmap-note"><span>أقل كثافة</span><i style="background:#f1f4f8"></i><i style="background:rgba(207,69,69,.3)"></i><i style="background:rgba(207,69,69,.6)"></i><i style="background:rgba(207,69,69,.88)"></i><span>أعلى كثافة</span></div>' : '<div class="empty">لا توجد بيانات لعرض الخريطة الحرارية</div>') + '</div></div>' +
       '<div class="grid grid-2"><div class="card"><div class="card-head"><h3>توزيع المخالفات حسب الدرجة</h3></div><div class="card-body">' +
       S.barsHTML([1, 2, 3, 4].map(function (d) { return { label: R.degrees[d].title.replace('الدرجة ', ''), value: viol.filter(function (r) { return r.degree === d; }).length }; }), 'red') + '</div></div>' +
       '<div class="card"><div class="card-head"><h3>مقارنة إيجابي / سلبي</h3></div><div class="card-body">' +

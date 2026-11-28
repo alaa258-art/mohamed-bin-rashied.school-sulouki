@@ -411,6 +411,90 @@ window.S = (function () {
         '<strong>' + r.value + '</strong></div>';
     }).join('') + '</div>';
   };
+  /* ---------- رسوم بيانية مشتركة بين شاشة التقارير ومستند الطباعة ---------- */
+  const charts = {};
+
+  charts.donut = function (segments, opts) {
+    opts = opts || {};
+    const total = segments.reduce(function (a, s) { return a + (Number(s.value) || 0); }, 0);
+    let acc = 0;
+    const stops = segments.map(function (s) {
+      const v = total ? (Number(s.value) || 0) / total * 100 : 0;
+      const from = acc; acc += v;
+      return esc(s.color || '#1d6fa5') + ' ' + from.toFixed(2) + '% ' + acc.toFixed(2) + '%';
+    }).join(',');
+    return '<div class="chart-donut">' +
+      '<div class="donut-ring" style="background:conic-gradient(' + (stops || '#e6ebf2 0% 100%') + ')">' +
+      '<div class="donut-hole"><strong>' + esc(opts.center == null ? total : opts.center) + '</strong><span>' + esc(opts.centerLabel || 'الإجمالي') + '</span></div></div>' +
+      '<div class="chart-legend">' + segments.map(function (s) {
+        return '<div class="legend-item"><i style="background:' + esc(s.color || '#1d6fa5') + '"></i><span>' + esc(s.label) + '</span><strong>' + esc(s.value) + '</strong></div>';
+      }).join('') + '</div></div>';
+  };
+
+  charts.gauge = function (pct, opts) {
+    opts = opts || {};
+    const value = Math.max(0, Math.min(100, Number(pct) || 0));
+    return '<div class="chart-gauge">' +
+      '<div class="gauge-arc" style="--gauge-pct:' + value + '%;--gauge-color:' + esc(opts.color || '#0f9f8f') + '"><div class="gauge-inner"></div></div>' +
+      '<div class="gauge-read"><strong>' + value + '%</strong><span>' + esc(opts.label || '') + '</span></div></div>';
+  };
+
+  charts.area = function (series, labels) {
+    const W = 600, H = 210, L = 38, Rr = 18, T = 16, B = 34;
+    const all = [];
+    series.forEach(function (s) { s.values.forEach(function (v) { all.push(Number(v) || 0); }); });
+    const max = Math.max.apply(null, all.concat([1]));
+    const n = Math.max(1, labels.length);
+    const px = function (i) { return n === 1 ? L + (W - L - Rr) / 2 : L + i * (W - L - Rr) / (n - 1); };
+    const py = function (v) { return H - B - (Number(v) || 0) / max * (H - T - B); };
+    let svg = '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img">';
+    [0, 0.5, 1].forEach(function (g) {
+      const gy = H - B - g * (H - T - B);
+      svg += '<line x1="' + L + '" y1="' + gy + '" x2="' + (W - Rr) + '" y2="' + gy + '" stroke="#e6ebf2" stroke-dasharray="4 5"/>' +
+        '<text x="' + (L - 8) + '" y="' + (gy + 4) + '" text-anchor="end" font-size="12" fill="#73849a">' + Math.round(g * max) + '</text>';
+    });
+    series.forEach(function (s) {
+      const pts = s.values.map(function (v, i) { return px(i) + ',' + py(v); }).join(' ');
+      svg += '<polygon points="' + L + ',' + (H - B) + ' ' + pts + ' ' + px(s.values.length - 1) + ',' + (H - B) + '" fill="' + esc(s.color) + '" opacity="0.14"/>';
+      svg += '<polyline points="' + pts + '" fill="none" stroke="' + esc(s.color) + '" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>';
+      s.values.forEach(function (v, i) {
+        svg += '<circle cx="' + px(i) + '" cy="' + py(v) + '" r="5" fill="#fff" stroke="' + esc(s.color) + '" stroke-width="3"/>';
+      });
+    });
+    labels.forEach(function (l, i) {
+      svg += '<text x="' + px(i) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="13" fill="#3d5570">' + esc(l) + '</text>';
+    });
+    svg += '</svg>';
+    return '<div class="chart-area">' + svg + '<div class="chart-legend">' + series.map(function (s) {
+      return '<div class="legend-item"><i style="background:' + esc(s.color) + '"></i><span>' + esc(s.name) + '</span><strong>' + s.values.reduce(function (a, b) { return a + (Number(b) || 0); }, 0) + '</strong></div>';
+    }).join('') + '</div></div>';
+  };
+
+  charts.vbars = function (rows) {
+    const max = Math.max.apply(null, rows.map(function (r) { return Number(r.value) || 0; }).concat([1]));
+    return '<div class="vbars">' + rows.map(function (r) {
+      const h = Math.max(2, Math.round((Number(r.value) || 0) / max * 100));
+      return '<div class="vbar-col"><div class="vbar-track"><div class="vbar-fill" style="height:' + h + '%;background:' + esc(r.color || '#1d6fa5') + '"><span>' + esc(r.value) + '</span></div></div><div class="vbar-label">' + esc(r.label) + '</div></div>';
+    }).join('') + '</div>';
+  };
+
+  charts.heatmap = function (rows, cols) {
+    const vals = [];
+    rows.forEach(function (r) { r.values.forEach(function (v) { vals.push(Number(v) || 0); }); });
+    const max = Math.max.apply(null, vals.concat([1]));
+    const grid = 'minmax(104px,1.6fr) repeat(' + cols.length + ',minmax(52px,1fr))';
+    const rowHTML = function (label, values, head) {
+      return '<div class="heat-row' + (head ? ' heat-head' : '') + '" style="grid-template-columns:' + grid + '">' +
+        '<div class="heat-label">' + esc(label) + '</div>' + values.map(function (v) {
+          const t = max ? (Number(v) || 0) / max : 0;
+          const bg = t === 0 ? '#f1f4f8' : 'rgba(207,69,69,' + (0.16 + 0.72 * t).toFixed(2) + ')';
+          return '<div class="heat-cell" style="background:' + bg + ';color:' + (t > 0.55 ? '#fff' : '#3d5570') + '">' + esc(v) + '</div>';
+        }).join('') + '</div>';
+    };
+    return '<div class="heatmap">' + rowHTML('', cols, true) +
+      rows.map(function (r) { return rowHTML(r.label, r.values, false); }).join('') + '</div>';
+  };
+
   const toast = function (msg, type) {
     const root = $('#toast-root');
     if (!root) return;
@@ -478,7 +562,7 @@ window.S = (function () {
   api.authenticate = authenticate; api.registerTeacher = registerTeacher; api.changePassword = changePassword;
   api.applyImported = applyImported; api.REAL = REAL;
   api.balanceClass = balanceClass; api.balanceBadge = balanceBadge;
-  api.options = options; api.barsHTML = barsHTML; api.toast = toast;
+  api.options = options; api.barsHTML = barsHTML; api.charts = charts; api.toast = toast;
   api.openModal = openModal; api.closeModal = closeModal; api.rerenderModal = rerenderModal; api.download = download; api.toCSV = toCSV;
   api.printWindow = printWindow; api.printDocWrap = printDocWrap;
 

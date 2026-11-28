@@ -261,11 +261,56 @@
     const minV = Math.min.apply(null, termRows.map(function (x) { return x.violations; }).concat([0]));
     const bestNames = termRows.filter(function (x) { return x.violations === minV; }).map(function (x) { return x.term; }).join(' + ');
     const worstNames = termRows.filter(function (x) { return x.violations === maxV; }).map(function (x) { return x.term; }).join(' + ');
+    const students = f.className === 'all' ? S.scopedStudents() : S.scopedStudents().filter(function (s) { return s.className === f.className; });
+    const avg = students.length ? Math.round(students.reduce(function (a, s) { return a + (s.balance || 0); }, 0) / students.length) : 0;
+    const donutSegments = [
+      { label: 'مخالفات', value: viol.length, color: '#cf4545' },
+      { label: 'إيجابيات', value: pos.length, color: '#0f9f8f' }
+    ];
+    const degreeColors = { 1: '#d8a93b', 2: '#e07a45', 3: '#cf4545', 4: '#8e2424' };
+    const degreeRows = [1, 2, 3, 4].map(function (dgr) {
+      return {
+        label: R.degrees[dgr].title.replace('الدرجة ', ''),
+        value: viol.filter(function (r) { return r.degree === dgr; }).length,
+        color: degreeColors[dgr]
+      };
+    });
+    const areaSeries = [
+      { name: 'مخالفات', color: '#cf4545', values: termRows.map(function (x) { return x.violations; }) },
+      { name: 'إيجابيات', color: '#0f9f8f', values: termRows.map(function (x) { return x.positives; }) }
+    ];
+    const areaLabels = R.terms.map(function (term) { return term.replace('الفصل الدراسي ', ''); });
+    const classes = S.state.settings.classes.filter(function (c) { return f.className === 'all' || c === f.className; });
+    const heatClasses = classes.filter(function (c) {
+      return allForCompare.some(function (r) { return (S.findStudent(r.studentId) || {}).className === c; });
+    });
+    const heatRows = heatClasses.map(function (c) {
+      return {
+        label: S.classLabel(c),
+        values: R.terms.map(function (term) {
+          return allForCompare.filter(function (r) {
+            return (S.findStudent(r.studentId) || {}).className === c && (r.term || S.termForDate(r.date)) === term;
+          }).length;
+        })
+      };
+    });
     S.printWindow(S.printDocWrap(docHead('التقرير السلوكي المجمّع') +
       '<div class="doc-box"><strong>الفترة:</strong> ' + (f.period === 'all' ? 'كامل العام الدراسي' : 'آخر ' + f.period + ' يوماً') +
       ' &nbsp;&nbsp; <strong>الفصل الدراسي:</strong> ' + esc(f.term === 'all' || !f.term ? 'كل الفصول الدراسية' : f.term) +
       ' &nbsp;&nbsp; <strong>الصف:</strong> ' + esc(f.className === 'all' ? 'جميع الصفوف' : S.classLabel(f.className)) + '<br>' +
       '<strong>إجمالي المخالفات:</strong> ' + viol.length + ' &nbsp;&nbsp; <strong>السلوكيات الإيجابية:</strong> ' + pos.length + ' &nbsp;&nbsp; <strong>الدرجات المخصومة:</strong> ' + viol.reduce(function (a, r) { return a + r.points; }, 0) + '</div>' +
+      '<h3>المؤشرات البصرية</h3>' +
+      '<div class="chart-grid">' +
+      '<div class="card"><div class="card-head"><h3>نسبة المخالفات إلى الإيجابيات</h3></div><div class="card-body">' +
+      S.charts.donut(donutSegments, { center: viol.length + pos.length, centerLabel: 'إجمالي السجلات' }) + '</div></div>' +
+      '<div class="card"><div class="card-head"><h3>مؤشر متوسط الرصيد</h3></div><div class="card-body">' +
+      S.charts.gauge(avg, { color: avg >= 80 ? '#0f9f8f' : (avg >= 40 ? '#d8a93b' : '#cf4545'), label: 'متوسط رصيد الطلاب' }) + '</div></div>' +
+      '<div class="card"><div class="card-head"><h3>اتجاه الرصد عبر الفصول الدراسية</h3></div><div class="card-body">' +
+      S.charts.area(areaSeries, areaLabels) + '</div></div>' +
+      '<div class="card"><div class="card-head"><h3>توزيع المخالفات حسب الدرجة</h3></div><div class="card-body">' +
+      S.charts.vbars(degreeRows) + '</div></div></div>' +
+      '<h3>خريطة حرارية: المخالفات حسب الصف والفصل</h3>' +
+      (heatRows.length ? S.charts.heatmap(heatRows, areaLabels) : '<p>لا توجد بيانات لعرض الخريطة الحرارية</p>') +
       '<h3>مقارنة الفصول الدراسية (كامل العام الدراسي)</h3>' +
       '<table style="width:100%;border-collapse:collapse"><thead><tr><th>الفصل الدراسي</th><th>المخالفات</th><th>الدرجات المخصومة</th><th>الإيجابيات</th><th>النقاط المضافة</th></tr></thead><tbody>' +
       termRows.map(function (x) {

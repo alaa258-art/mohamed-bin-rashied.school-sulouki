@@ -33,6 +33,9 @@ window.S = (function () {
   /* ---------- أيقونات ---------- */
   const ICONS = {
     home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-7h6v7"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+    lock: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 15v2"/>',
+    key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9 2 2-2 2 2 2-3 3-2-2-2 2"/>',
     users: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 6.5a3 3 0 0 1 0 5.8"/><path d="M18 14.5c2 .9 3 2.7 3 5.5"/>',
     alert: '<path d="M12 3 2 20h20L12 3Z"/><path d="M12 9v5"/><path d="M12 17h.01"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
@@ -67,106 +70,53 @@ window.S = (function () {
     return '<svg class="ico" width="' + (size || 18) + '" height="' + (size || 18) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
   };
 
-  /* ---------- الحالة والبيانات ---------- */
+  /* ---------- الحالة والبيانات الحقيقية ---------- */
+  const REAL = window.REAL_DATA || { students: [], classes: [], staff: [] };
+
   const defaultState = function () {
     return {
-      version: 1,
+      version: 2,
+      lang: 'ar',
+      dark: false,
       settings: {
-        school: 'مدرسة محمد بن راشد للحلقة الثانية والثالثة بنين',
+        school: 'مدرسة محمد بن راشد للتعليم الثانوي بنين',
         year: '2025/2026',
         principal: 'الأستاذ عبدالله عيسى',
         counselor: 'الأستاذ أحمد المغاوري',
-        counselorPhone: '+971501234567',
+        developer: 'الأستاذ علاء محمد عبدالسميع',
+        counselorPhone: '+971542147656',
+        supportPhone: '+971450652620',
         whatsapp: R.defaultMessages.whatsapp,
         sms: R.defaultMessages.sms,
         positivePoints: 2,
         leadershipPoints: 3,
-        classes: R.classes.slice()
+        classes: REAL.classes.map(function (c) { return c.id; })
       },
-      users: [
-        { id: 'u_pr', name: 'الأستاذ عبدالله عيسى', role: 'principal', className: 'all' },
-        { id: 'u_co', name: 'الأستاذ أحمد المغاوري', role: 'counselor', className: 'all' },
-        { id: 'u_t1', name: 'أحمد محمد', role: 'teacher', className: '7أ' },
-        { id: 'u_t2', name: 'خالد العتيبي', role: 'teacher', className: '8ب' },
-        { id: 'u_t3', name: 'محمد سالم', role: 'teacher', className: '9أ' },
-        { id: 'u_t4', name: 'عمر يوسف', role: 'teacher', className: '10ب' },
-        { id: 'u_t5', name: 'سعيد الهاجري', role: 'teacher', className: '11أ' },
-        { id: 'u_t6', name: 'فهد النعيمي', role: 'teacher', className: '12ب' }
-      ],
-      students: [], records: [], notifications: [], cases: []
+      users: REAL.staff.map(function (u) { return Object.assign({}, u); }),
+      students: REAL.students.map(function (s) { return Object.assign({}, s, { balance: 100 }); }),
+      records: [], notifications: [], cases: []
     };
   };
 
-  const studentNames = [
-    'عبدالله محمد', 'أحمد خالد', 'محمد سالم', 'عمر يوسف', 'فهد النعيمي', 'سعيد الهاجري',
-    'يوسف أحمد', 'إبراهيم محمد', 'مصعب خالد', 'خالد عمر', 'راشد سالم', 'سلطان محمد',
-    'ناصر عبدالله', 'طلال يوسف', 'ماجد أحمد', 'زياد محمد', 'بدر سالم', 'عبدالرحمن خالد',
-    'ياسر عمر', 'وليد محمد', 'رياض سالم', 'سمير أحمد', 'هشام خالد', 'نبيل محمد',
-    'شادي عمر', 'عمار عبدالله', 'أنس يوسف', 'سامي محمد', 'علاء الدين أحمد', 'مهند خالد'
-  ];
-
-  const seedState = function () {
-    const s = defaultState();
-    s.students = studentNames.map(function (name, i) {
-      return {
-        id: 'st_' + (i + 1),
-        studentNo: 'MBR-' + String(1001 + i),
-        name: name,
-        className: s.settings.classes[i % s.settings.classes.length],
-        parentName: 'ولي أمر ' + name,
-        parentPhone: '+9715' + String(10000000 + i * 137).slice(0, 8),
-        note: ''
-      };
-    });
-    const teachers = ['أحمد محمد', 'خالد العتيبي', 'محمد سالم', 'عمر يوسف', 'سعيد الهاجري', 'فهد النعيمي'];
-    const addRec = function (studentIdx, type, degree, itemIdx, days, teacher) {
-      const st = s.students[studentIdx];
-      s.records.push({
-        id: uid('rec'), studentId: st.id, type: type, degree: degree,
-        itemText: type === 'violation' ? R.violations[degree][itemIdx] : 'سلوك إيجابي متميز',
-        points: type === 'violation' ? R.degrees[degree].points : R.thresholds.positivePoints,
-        date: shiftDate(days), time: '09:' + String(10 + (studentIdx % 40)).padStart(2, '0'),
-        teacher: teacher, note: '', notified: studentIdx % 3 === 0,
-        approved: degree <= 2, escalated: false, createdAt: new Date().toISOString()
-      });
-    };
-    for (let i = 0; i < s.students.length; i++) {
-      const t = teachers[i % teachers.length];
-      if (i % 3 === 0) addRec(i, 'violation', 1, i % R.violations[1].length, (i * 2) % 26, t);
-      if (i % 5 === 0) addRec(i, 'violation', 2, i % R.violations[2].length, (i * 3) % 22, t);
-      if (i % 11 === 0) addRec(i, 'violation', 3, i % R.violations[3].length, (i * 4) % 18, t);
-      if (i % 4 === 0) addRec(i, 'positive', 0, 0, (i * 5) % 24, t);
-      if (i % 8 === 0) addRec(i, 'positive', 0, 0, (i * 7) % 15, t);
-    }
-    s.notifications = s.records.filter(function (r) { return r.notified; }).slice(0, 8).map(function (r) {
-      const st = s.students.find(function (x) { return x.id === r.studentId; });
-      return {
-        id: uid('ntf'), recordId: r.id, studentId: r.studentId, channel: 'واتساب',
-        message: 'إشعار تربوي للطالب ' + st.name + ' في الصف ' + st.className,
-        date: r.date, status: 'تم الإرسال'
-      };
-    });
-    const severe = s.records.find(function (r) { return r.degree === 3; });
-    if (severe) {
-      const st = s.students.find(function (x) { return x.id === severe.studentId; });
-      s.cases.push({
-        id: uid('case'), studentId: severe.studentId, reason: 'مخالفة من الدرجة الثالثة - استدعاء ولي الأمر',
-        openedAt: severe.date, status: 'مفتوحة', notes: '', decision: '', recordIds: [severe.id]
-      });
-      severe.escalated = true;
-    }
-    return s;
-  };
+  const seedState = function () { return defaultState(); };
 
   const migrate = function (s) {
     const d = defaultState();
-    s = s || {};
+    if (!s || Number(s.version) !== 2) return d; // إزالة بيانات تجريبية نهائياً
     s.settings = Object.assign({}, d.settings, s.settings || {});
+    s.settings.classes = d.settings.classes;
     s.users = Array.isArray(s.users) && s.users.length ? s.users : d.users;
-    s.students = Array.isArray(s.students) ? s.students : [];
+    s.students = Array.isArray(s.students) && s.students.length ? s.students : d.students;
     s.records = Array.isArray(s.records) ? s.records : [];
     s.notifications = Array.isArray(s.notifications) ? s.notifications : [];
     s.cases = Array.isArray(s.cases) ? s.cases : [];
+    s.lang = s.lang === 'en' ? 'en' : 'ar';
+    s.dark = !!s.dark;
+    s.users.forEach(function (u) {
+      if (!u.password) u.password = 'alaa1234';
+      if (!u.scope) u.scope = 'all';
+      if (!u.className) u.className = 'all';
+    });
     s.records.forEach(function (r) {
       if (!isFinite(Number(r.points))) r.points = r.type === 'positive' ? (s.settings.positivePoints || 2) : (R.degrees[r.degree] ? R.degrees[r.degree].points : 0);
     });
@@ -178,8 +128,7 @@ window.S = (function () {
       const raw = localStorage.getItem(KEY);
       if (raw) return migrate(JSON.parse(raw));
     } catch (e) { /* استخدم البيانات المبدئية */ }
-    const s = seedState();
-    return s;
+    return seedState();
   };
   let state = loadState();
 
@@ -257,7 +206,7 @@ window.S = (function () {
     return fillTemplate(state.settings.whatsapp, {
       type: record.type === 'violation' ? 'مخالفة سلوكية' : 'سلوك إيجابي',
       student: st.name,
-      class: st.className,
+      class: classLabel(st.className),
       date: fmtDate(record.date),
       item: record.itemText,
       action: record.type === 'violation' ? (d.action || '') : 'إضافة نقاط إيجابية',
@@ -269,7 +218,7 @@ window.S = (function () {
     const d = R.degrees[record.degree] || {};
     return fillTemplate(state.settings.sms, {
       type: record.type === 'violation' ? 'مخالفة' : 'سلوك إيجابي',
-      student: st.name, class: st.className, date: fmtDate(record.date),
+      student: st.name, class: classLabel(st.className), date: fmtDate(record.date),
       action: record.type === 'violation' ? (d.action || '') : 'إضافة نقاط',
       balance: (st.balance != null ? st.balance : 100) + '/100'
     });
@@ -286,23 +235,139 @@ window.S = (function () {
   };
 
   const currentUser = function () {
+    const byId = api.ui.userId && state.users.find(function (u) { return u.id === api.ui.userId; });
+    if (byId) return byId;
     return state.users.find(function (u) { return u.role === api.ui.role; }) || state.users[0];
   };
-  const scopedStudents = function () {
-    const u = currentUser();
-    if (api.ui.role === 'teacher' && u && u.className && u.className !== 'all') {
-      return state.students.filter(function (s) { return s.className === u.className; });
-    }
-    return state.students;
+
+  const classLabel = function (id) {
+    const c = REAL.classes.find(function (x) { return x.id === id || x.name === id; });
+    if (!c) return id || '—';
+    return api.ui.lang === 'en' ? c.labelEn : (c.labelAr || c.name);
   };
-  const visibleRecord = function (r) {
-    const u = currentUser();
-    if (api.ui.role === 'teacher' && u && u.className && u.className !== 'all') {
-      const st = findStudent(r.studentId);
-      return !!st && st.className === u.className;
-    }
-    return true;
+
+  const normalizeKey = function (v) { return String(v || '').trim().toLowerCase().replace(/\s+/g, ''); };
+
+  const findStudentByIdentifier = function (identifier, includeParentPhone) {
+    const k = normalizeKey(identifier);
+    if (!k) return null;
+    return state.students.find(function (s) {
+      const no = normalizeKey(s.studentNo);
+      if (no === k) return true;
+      return !!includeParentPhone && normalizeKey(s.parentPhone) === k;
+    }) || null;
   };
+
+  const isOfficialEmail = function (email) {
+    const e = String(email || '').trim().toLowerCase();
+    const domain = e.split('@')[1] || '';
+    const free = ['gmail.com', 'googlemail.com', 'yahoo.com', 'yahoo.co.uk', 'hotmail.com', 'outlook.com',
+      'live.com', 'icloud.com', 'me.com', 'aol.com', 'protonmail.com', 'proton.me', 'mail.com',
+      'yandex.com', 'yandex.ru', 'gmx.com', 'zoho.com', 'qq.com', '163.com'];
+    if (free.indexOf(domain) >= 0) return false;
+    return /^(moe\.sch\.ae|moe\.gov\.ae|ehs\.gov\.ae|.*\.gov\.ae)$/i.test(domain);
+  };
+
+  const findUserByIdentifier = function (role, identifier) {
+    const k = normalizeKey(identifier);
+    return state.users.find(function (u) {
+      if (u.role !== role) return false;
+      const keys = [u.email, u.loginEmail, u.altEmail, u.username].map(normalizeKey).filter(Boolean);
+      if (role === 'principal') keys.push('admin');
+      return keys.indexOf(k) >= 0;
+    }) || null;
+  };
+
+  const authenticate = function (role, identifier, password) {
+    if (role === 'student' || role === 'parent') {
+      const st = findStudentByIdentifier(identifier, role === 'student');
+      if (!st) return { ok: false, msg: role === 'parent' ? 'رقم الطالب غير صحيح، يرجى المراجعة' : 'رقم الطالب أو هاتف ولي الأمر غير صحيح' };
+      return { ok: true, student: st, studentId: st.id };
+    }
+    const u = findUserByIdentifier(role, identifier);
+    if (!u) return { ok: false, msg: api.ui.lang === 'en' ? 'Account not found' : 'الحساب غير موجود، يرجى مراجعة البريد و نوع الحساب' };
+    if (String(password || '') !== String(u.password || 'alaa1234')) {
+      return { ok: false, msg: api.ui.lang === 'en' ? 'Incorrect password' : 'كلمة المرور غير صحيحة' };
+    }
+    return { ok: true, user: u };
+  };
+
+  const registerTeacher = function (data) {
+    const name = String(data.name || '').trim();
+    const email = String(data.email || '').trim().toLowerCase();
+    const password = String(data.password || 'alaa1234');
+    if (!name) return { ok: false, msg: api.ui.lang === 'en' ? 'Please enter your name' : 'يرجى إدخال الاسم' };
+    if (!isOfficialEmail(email)) {
+      return { ok: false, msg: api.ui.lang === 'en' ? 'Use your official ministry email' : 'استخدم البريد الوزاري المؤسسي (moe.sch.ae) — البريدات المجانية غير مسموحة' };
+    }
+    if (state.users.some(function (u) { return normalizeKey(u.email) === normalizeKey(email); })) {
+      return { ok: false, msg: api.ui.lang === 'en' ? 'This email is already registered' : 'هذا البريد مسجل بالفعل' };
+    }
+    if (password.length < 6) return { ok: false, msg: api.ui.lang === 'en' ? 'Password must be at least 6 characters' : 'كلمة المرور يجب ألا تقل عن 6 أحرف' };
+    const u = {
+      id: uid('u'), name: name, role: 'teacher', roleTitle: 'معلم مسجل ذاتياً',
+      email: email, loginEmail: email, phone: String(data.phone || ''), password: password,
+      className: 'all', scope: 'all', selfRegistered: true
+    };
+    state.users.push(u);
+    saveState();
+    return { ok: true, user: u, msg: api.ui.lang === 'en' ? 'Teacher account created' : 'تم إنشاء حساب المعلم بنجاح' };
+  };
+
+  const changePassword = function (userId, current, next) {
+    const u = state.users.find(function (x) { return x.id === userId; });
+    if (!u) return { ok: false, msg: 'الحساب غير موجود' };
+    if (String(current || '') !== String(u.password || 'alaa1234')) return { ok: false, msg: 'كلمة المرور الحالية غير صحيحة' };
+    if (String(next || '').length < 6) return { ok: false, msg: 'كلمة المرور الجديدة يجب ألا تقل عن 6 أحرف' };
+    u.password = String(next);
+    saveState();
+    return { ok: true, msg: 'تم تغيير كلمة المرور بنجاح' };
+  };
+
+  const applyImported = function (payload) {
+    const data = Array.isArray(payload) ? { students: payload } : (payload || {});
+    let added = { students: 0, staff: 0, classes: 0 };
+    if (Array.isArray(data.students)) {
+      data.students.forEach(function (raw) {
+        const no = String(raw.studentNo || raw['الرقم المدرسي'] || raw['رقم الطالب'] || '').trim();
+        if (!no) return;
+        if (!state.students.some(function (s) { return String(s.studentNo) === no; })) {
+          state.students.push(Object.assign({
+            id: uid('st'), studentNo: no, name: raw.name || raw['الاسم'] || raw['إسم_الطالب'] || no,
+            nameEn: raw.nameEn || raw['Name_En'] || '', className: raw.className || raw['الصف'] || '',
+            parentPhone: raw.parentPhone || raw['هاتف_ولي_الأمر'] || '', studentPhone: raw.studentPhone || raw['هاتف_الطالب'] || '',
+            balance: 100, note: ''
+          }, raw));
+          added.students++;
+        }
+      });
+    }
+    if (Array.isArray(data.staff)) {
+      data.staff.forEach(function (raw) {
+        const email = String(raw.email || raw['الايميل'] || '').trim().toLowerCase();
+        if (!email) return;
+        if (!state.users.some(function (u) { return normalizeKey(u.email) === normalizeKey(email); })) {
+          state.users.push(Object.assign({
+            id: uid('u'), name: raw.name || raw['اسم المعلم'] || email, role: raw.role || 'teacher',
+            email: email, loginEmail: email, phone: raw.phone || raw['رقم الهاتف'] || '',
+            password: raw.password || 'alaa1234', className: 'all', scope: 'all'
+          }, raw));
+          added.staff++;
+        }
+      });
+    }
+    if (Array.isArray(data.classes)) {
+      data.classes.forEach(function (c) {
+        const id = typeof c === 'string' ? c : (c.id || c.name);
+        if (id && state.settings.classes.indexOf(id) < 0) { state.settings.classes.push(id); added.classes++; }
+      });
+    }
+    saveState();
+    return added;
+  };
+
+  const scopedStudents = function () { return state.students; };
+  const visibleRecord = function () { return true; };
   const balanceClass = function (b) { return b <= R.thresholds.unacceptableBalance ? 'low' : (b < R.thresholds.positiveBalance ? 'mid' : 'high'); };
   const balanceBadge = function (b) {
     const c = balanceClass(b);
@@ -331,7 +396,7 @@ window.S = (function () {
     if (!root) return;
     const el = document.createElement('div');
     el.className = 'toast ' + (type || '');
-    el.textContent = msg;
+    el.textContent = window.I18N ? window.I18N.t(msg, api.ui.lang) : msg;
     root.appendChild(el);
     setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 3200);
   };
@@ -369,7 +434,8 @@ window.S = (function () {
   const printDocWrap = function (inner) { return '<div class="print-doc">' + inner + '</div>'; };
 
   api.ui = {
-    logged: false, role: 'counselor', loginRole: 'counselor', view: 'dashboard',
+    logged: false, role: 'counselor', loginRole: 'teacher', userId: null, view: 'dashboard',
+    lang: state.lang || 'ar', dark: !!state.dark,
     draft: {}, filters: { type: 'all', degree: 'all', className: 'all', period: '30' },
     boardTab: 'balance', portalStudentId: null
   };
@@ -382,6 +448,10 @@ window.S = (function () {
   api.checkEscalation = checkEscalation; api.fillTemplate = fillTemplate; api.messageFor = messageFor;
   api.smsFor = smsFor; api.normalizePhone = normalizePhone; api.whatsappLink = whatsappLink;
   api.currentUser = currentUser; api.scopedStudents = scopedStudents; api.visibleRecord = visibleRecord;
+  api.classLabel = classLabel; api.findStudentByIdentifier = findStudentByIdentifier;
+  api.isOfficialEmail = isOfficialEmail; api.findUserByIdentifier = findUserByIdentifier;
+  api.authenticate = authenticate; api.registerTeacher = registerTeacher; api.changePassword = changePassword;
+  api.applyImported = applyImported; api.REAL = REAL;
   api.balanceClass = balanceClass; api.balanceBadge = balanceBadge;
   api.options = options; api.barsHTML = barsHTML; api.toast = toast;
   api.openModal = openModal; api.closeModal = closeModal; api.download = download; api.toCSV = toCSV;

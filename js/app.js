@@ -56,42 +56,126 @@
     $('#app').hidden = true;
     const el = $('#login-screen');
     el.style.display = 'block';
-    const loginRoles = R.roles.filter(function (r) { return r.id !== 'student'; });
-    el.innerHTML = '<div class="login-topbar">' +
-      '<div class="lt-school">مدرسة محمد بن راشد - بنين</div>' +
-      '<div class="lt-left"><button type="button" class="lang-btn" data-action="lang-toggle">English</button>' +
-      '<span class="lt-orb">◎</span></div></div>' +
-      '<main class="login-main">' +
-      '<header class="login-title"><h1>تسجيل الدخول</h1><p>اختر نوع الحساب وأدخل بياناتك</p></header>' +
-      '<section class="supervision-card"><h3>الإشراف</h3><ul>' +
-      '<li>المدرسة: أ. عبدالله عيسى</li>' +
-      '<li>المرشد الأكاديمي: أ. أحمد المغاوري</li>' +
-      '<li>تصميم وتطوير: أ. علاء محمد عبدالسميع (معلم الذكاء الاصطناعي والتكنولوجيا)</li>' +
-      '</ul></section>' +
-      '<section class="login-panel"><h2>الدخول للنظام</h2><p>أدخل بياناتك للوصول إلى منصة سلوكي</p>' +
-      '<form data-form="login">' +
-      '<label class="login-label">نوع الحساب</label>' +
-      '<div class="account-types">' + loginRoles.map(function (r) {
-        return '<button type="button" class="account-type ' + (S.ui.loginRole === r.id ? 'active' : '') + '" ' +
-          'data-action="login-pick" data-role="' + r.id + '"><span class="at-ico">' + icon(r.icon, 18) + '</span>' +
-          '<span>' + esc(r.name) + '</span></button>';
-      }).join('') + '</div>' +
-      '<button type="button" class="mini-register" data-action="login-mini">+ تسجيل ولي أمر جديد</button>' +
-      '<div class="staff-fields staff-only">' +
-      '<div class="login-field"><div class="lf-head"><label>البريد الإلكتروني</label></div>' +
-      '<input name="email" type="email" placeholder="your.name@moe.sch.ae"></div>' +
-      '<div class="login-field"><div class="lf-head"><label>كلمة المرور</label>' +
-      '<a class="forgot" data-action="forgot">نسيت كلمة المرور؟</a></div>' +
-      '<input name="password" type="password" placeholder="••••••••"></div>' +
-      '</div>' +
-      '<div class="login-field parent-only" hidden><div class="lf-head"><label>رقم الطالب</label></div>' +
-      '<input name="studentNo" type="text" placeholder="مثال: MBR-1001" autocomplete="off">' +
-      '<div class="hint-text" style="margin-top:5px">أدخل الرقم المدرسي للابن لعرض مستواه السلوكي</div></div>' +
-      '<label class="remember-row staff-only"><input type="checkbox" name="remember"> تذكرني</label>' +
-      '<button class="login-submit" type="submit">تسجيل الدخول</button>' +
-      '<p class="secure-note">جميع البيانات محمية، اتصال آمن ومشفر</p>' +
-      '<button type="button" class="teacher-register" data-action="teacher-register">+ تسجيل معلم جديد</button>' +
-      '</form></section></main>';
+    let remembered = null;
+    try { remembered = JSON.parse(localStorage.getItem('sulouki_remember') || 'null'); } catch (e) { remembered = null; }
+    if (remembered && remembered.role) S.ui.loginRole = remembered.role;
+    const savedId = remembered && remembered.identifier ? remembered.identifier : '';
+    const loginRoles = R.roles.slice();
+    const isParent = S.ui.loginRole === 'parent';
+    const isStudent = S.ui.loginRole === 'student';
+    const isPortal = isParent || isStudent;
+    el.innerHTML = '<div class="auth-shell">' +
+      '<aside class="auth-aside">' +
+        '<div class="auth-aside-top">' +
+          '<div class="auth-brand"><div class="auth-crest">س</div><div class="auth-brand-text"><strong>سلوكي</strong>' +
+          '<span>SULOKI · إدارة السلوك المدرسي</span></div></div>' +
+          '<div class="auth-school"><span>مدرسة محمد بن راشد للتعليم الثانوي</span><small>بنين — الحلقة الثانية والثالثة</small></div>' +
+        '</div>' +
+        '<div class="auth-hero">' +
+          '<span class="auth-eyebrow">منصة موحّدة للتربية والتوجيه</span>' +
+          '<h1>سلوك واضح،<br>تقدّم مرئي،<br>شراكة حقيقية.</h1>' +
+          '<p>وثّق المخالفات بعدل، احتفل بالإيجابي، وابعث لأولياء الأمور صورة صادقة عن كل طالب.</p>' +
+          '<div class="auth-features">' +
+            '<span class="feature-pill">' + icon('shield', 16) + ' لائحة معتمدة</span>' +
+            '<span class="feature-pill">' + icon('spark', 16) + ' تعزيز إيجابي</span>' +
+            '<span class="feature-pill">' + icon('bell', 16) + ' إشعارات فورية</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="auth-stats"><div><b>' + S.state.students.length + '</b><span>عدد الطلاب</span></div>' +
+          '<div><b>' + S.state.users.length + '</b><span>عدد المعلمين</span></div>' +
+          '<div><b>' + S.state.settings.classes.length + '</b><span>عدد الفصول</span></div></div>' +
+        '<div class="auth-supervision">' +
+          '<h3>الإشراف والتصميم</h3>' +
+          '<div class="supervision-row"><span>مدير المدرسة</span><strong>أ. عبدالله عيسى</strong></div>' +
+          '<div class="supervision-row"><span>المرشد الأكاديمي</span><strong>أ. أحمد المغاوري</strong></div>' +
+          '<div class="supervision-row"><span>التصميم والتطوير</span><strong><span>أ. علاء محمد عبدالسميع</span> — <span>معلم الذكاء الاصطناعي والتكنولوجيا</span></strong></div>' +
+        '</div>' +
+        '<div class="auth-aside-foot"><span>© 2026 مدرسة محمد بن راشد</span> — <span>تحت إشراف الأستاذ أحمد المغاوري</span></div>' +
+      '</aside>' +
+      '<main class="auth-main">' +
+        '<div class="auth-tools">' +
+          '<button type="button" class="auth-tool" data-action="lang-toggle">' + icon('book', 15) + ' ' + (S.ui.lang === 'ar' ? 'English' : 'العربية') + '</button>' +
+          '<button type="button" class="auth-tool" data-action="theme-toggle">' + icon('settings', 15) + ' ' + (S.ui.dark ? 'الوضع النهاري' : 'الوضع الليلي') + '</button>' +
+        '</div>' +
+        '<section class="auth-card">' +
+          '<header class="auth-card-head">' +
+            '<span class="auth-kicker">مرحباً بعودتك إلى منصة سلوكي</span>' +
+            '<h2>الدخول للنظام</h2>' +
+            '<p>اختر نوع الحساب وأدخل بياناتك للمتابعة</p>' +
+          '</header>' +
+          '<form data-form="login" novalidate>' +
+            '<div class="field-title">نوع الحساب</div>' +
+            '<div class="role-picker">' + loginRoles.map(function (r) {
+              return '<button type="button" class="role-option ' + (S.ui.loginRole === r.id ? 'active' : '') + '" ' +
+                'data-action="login-pick" data-role="' + r.id + '">' +
+                '<span class="ro-ico">' + icon(r.icon, 20) + '</span>' +
+                '<span class="ro-text"><strong>' + esc(r.name) + '</strong><small>' + esc(r.desc) + '</small></span>' +
+                '<span class="ro-check">' + icon('check', 13) + '</span></button>';
+            }).join('') + '</div>' +
+            '<div class="role-guide" id="role-guide">' + esc(window.I18N.t(loginGuide(S.ui.loginRole), S.ui.lang)) + '</div>' +
+            '<div class="staff-fields staff-only"' + (isPortal ? ' hidden' : '') + '>' +
+              '<div class="field"><div class="input-head"><label for="login-email">البريد الوزاري أو اسم المستخدم</label>' +
+              '<a class="forgot" data-action="forgot">نسيت كلمة المرور؟</a></div>' +
+              '<div class="input-shell">' + icon('mail', 17) + '<input id="login-email" name="email" type="email" placeholder="name@moe.sch.ae" autocomplete="username" value="' + esc(savedId) + '" data-change="login-live"></div>' +
+              '<div class="field-error" data-error-for="email"></div></div>' +
+              '<div class="field"><div class="input-head"><label for="login-pass">كلمة المرور</label></div>' +
+              '<div class="input-shell">' + icon('lock', 17) +
+                '<input id="login-pass" name="password" type="password" placeholder="••••••••" autocomplete="current-password" data-change="login-live">' +
+                '<button type="button" class="input-toggle" data-action="toggle-password" aria-label="إظهار كلمة المرور">' + icon('user', 16) + '</button></div>' +
+              '<div class="field-error" data-error-for="password"></div></div>' +
+              '<label class="remember-row"><input type="checkbox" name="remember"' + (remembered ? ' checked' : '') + '> تذكرني على هذا الجهاز</label>' +
+            '</div>' +
+            '<div class="portal-fields portal-only"' + (isPortal ? '' : ' hidden') + '>' +
+              '<div class="field"><div class="input-head"><label for="login-student">' + (isStudent ? 'رقم الطالب أو هاتف ولي الأمر' : 'رقم الطالب') + '</label></div>' +
+              '<div class="input-shell">' + icon('key', 17) +
+                '<input id="login-student" name="studentNo" type="text" placeholder="' + (isStudent ? 'رقم الطالب أو 05xxxxxxxx' : 'مثال: 2012002598') + '" autocomplete="off" value="' + esc(savedId) + '" data-change="login-live"></div>' +
+              '<div class="field-error" data-error-for="studentNo"></div>' +
+              '<div class="hint-text parent-hint">' + esc(window.I18N.t(isStudent ? 'أدخل رقمك المدرسي أو رقم هاتف ولي الأمر لعرض بياناتك.' : 'أدخل الرقم المدرسي للابن لعرض مستواه السلوكي مباشرة.', S.ui.lang)) + '</div></div>' +
+            '</div>' +
+            '<button class="auth-submit" type="submit"><span>تسجيل الدخول</span>' + icon('check', 18) + '</button>' +
+            '<p class="secure-line">' + icon('shield', 13) + '<span>بياناتك محمية واتصالك آمن</span> — <span>الدعم الفني</span>: ' + esc(S.state.settings.supportPhone || '0506502620') + '</p>' +
+            '<button type="button" class="teacher-register" data-action="teacher-register">+ تسجيل معلم جديد بالبريد الوزاري</button>' +
+          '</form>' +
+        '</section>' +
+        '<p class="auth-copy"><span>التصميم والتطوير</span>: <span>الأستاذ علاء محمد عبدالسميع</span> — <span>معلم الذكاء الاصطناعي والتكنولوجيا</span></p>' +
+      '</main>' +
+    '</div>';
+    applyLangAndTheme();
+  }
+
+  function loginGuide(role) {
+    const guides = {
+      principal: 'مدير المدرسة: يسجل الدخول باسم المستخدم admin وكلمة المرور المخصصة له.',
+      counselor: 'المرشد الأكاديمي: يسجل الدخول بالبريد الوزاري وكلمة المرور المخصصة له.',
+      teacher: 'المعلمون والموظفون: يسجلون بالبريد الوزاري (moe.sch.ae). يمكن تسجيل معلم جديد من الرابط أدناه.',
+      student: 'الطالب: يسجل برقمه المدرسي أو رقم هاتف ولي الأمر.',
+      parent: 'ولي الأمر: يدخل برقم الطالب المدرسي فقط لعرض مستوى ابنه.'
+    };
+    return guides[role] || guides.teacher;
+  }
+
+  const FOOTER_AR = '<span>منصة سلوكي © 2026 — مدرسة محمد بن راشد للتعليم الثانوي بنين</span>' +
+    '<span>تحت إشراف الأستاذ عبدالله عيسى (مدير المدرسة) والأستاذ أحمد المغاوري (المرشد الأكاديمي) — التصميم والتطوير: الأستاذ علاء محمد عبدالسميع، معلم الذكاء الاصطناعي والتكنولوجيا</span>';
+
+  function renderFooter() {
+    const footer = $('.app-footer');
+    if (footer) footer.innerHTML = FOOTER_AR;
+  }
+
+  function applyLangAndTheme() {
+    document.documentElement.lang = S.ui.lang;
+    document.documentElement.dir = S.ui.lang === 'en' ? 'ltr' : 'rtl';
+    document.body.classList.toggle('dark', !!S.ui.dark);
+    document.title = S.ui.lang === 'en' ? 'Sulouki | School Behavior Management' : 'سلوكي | منصة إدارة السلوك المدرسي';
+    const meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.content = S.ui.lang === 'en'
+      ? 'Sulouki — student behavior management at Mohammed Bin Rashid Secondary School for Boys.'
+      : 'منصة سلوكي لإدارة سلوك الطلبة في مدرسة محمد بن راشد - الحلقة الثانية والثالثة بنين';
+    renderFooter();
+    if (window.I18N) {
+      I18N.translate($('#login-screen'), S.ui.lang);
+      I18N.translate($('#app'), S.ui.lang);
+    }
   }
 
   function renderSidebar() {
@@ -107,19 +191,22 @@
       }).join('') + '</div>';
     });
     html += '<div class="sidebar-user"><strong>' + esc(u ? u.name : '') + '</strong><span>' + esc(roleName()) + '</span>' +
-      '<div style="margin-top:8px;display:flex;gap:6px"><button class="btn btn-sm" data-action="switch-role" style="flex:1">تبديل الصلاحية</button>' +
+      '<div style="margin-top:8px;display:flex;gap:6px">' +
+      '<button class="btn btn-sm" data-action="change-password" style="flex:1">' + icon('key', 13) + ' كلمة المرور</button>' +
       '<button class="btn btn-sm" data-action="logout">' + icon('logout', 13) + '</button></div></div>' +
-      '<div class="sidebar-foot">النسخة 1.0 — بطاقة تقييم سلوكية</div>';
+      '<div class="sidebar-foot">تصميم وتطوير: أ. علاء محمد عبدالسميع — معلم الذكاء الاصطناعي والتكنولوجيا</div>';
     $('#sidebar').innerHTML = html;
   }
 
   function renderTopbar() {
     const item = flat.find(function (x) { return x.id === S.ui.view; }) || flat[0];
     $('#topbar').innerHTML = '<h2>' + esc(item ? item.label : 'سلوكي') + '</h2>' +
-      '<span class="crumb">الرئيسية / ' + esc(item ? item.label : '') + '</span><div class="topbar-spacer"></div>' +
+      '<span class="crumb"><span>الرئيسية /</span> <span>' + esc(item ? item.label : '') + '</span></span><div class="topbar-spacer"></div>' +
+      '<span class="top-chip credit-chip">إشراف: أ. عبدالله عيسى / أ. أحمد المغاوري — تصميم: أ. علاء عبدالسميع</span>' +
       '<span class="top-chip">' + esc(roleName()) + '</span>' +
       '<span class="top-chip gold">' + esc(S.state.settings.year) + '</span>' +
-      '<button class="btn btn-sm" data-action="switch-role">' + icon('users', 13) + ' تبديل</button>';
+      '<button class="btn btn-sm" data-action="lang-toggle">' + (S.ui.lang === 'ar' ? 'EN' : 'ع') + '</button>' +
+      '<button class="btn btn-sm" data-action="theme-toggle">' + icon('settings', 13) + '</button>';
   }
 
   function render() {
@@ -133,6 +220,7 @@
     catch (e) {
       $('#view').innerHTML = '<div class="card"><div class="empty"><span class="big">!</span>تعذر عرض هذه الصفحة: ' + esc(e.message) + '</div></div>';
     }
+    applyLangAndTheme();
   }
 
   function captureDraft() {
@@ -171,6 +259,76 @@
     S.download('سلوكي_نسخة_احتياطية_' + S.today() + '.json', JSON.stringify(S.state, null, 2), 'application/json');
     S.toast('تم إنشاء النسخة الاحتياطية');
   }
+  function exportExcel() {
+    const headers = ['الرقم المدرسي', 'الاسم', 'الاسم الإنجليزي', 'الصف / الشعبة', 'رصيد السلوك', 'المخالفات', 'النقاط الإيجابية', 'هاتف ولي الأمر', 'هاتف الطالب', 'الجنسية'];
+    const rows = S.scopedStudents().map(function (s) {
+      const c = S.counts(s.id);
+      return [s.studentNo, s.name, s.nameEn || '', S.classLabel(s.className), s.balance, c.violations, c.points, s.parentPhone || '', s.studentPhone || '', s.nationality || ''];
+    });
+    const html = '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><table border="1">' +
+      '<tr>' + headers.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') + '</tr>' +
+      rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') +
+      '</table></body></html>';
+    S.download('طلاب_سلوكي_' + S.today() + '.xls', html, 'application/vnd.ms-excel;charset=utf-8');
+    S.toast('تم تصدير ملف Excel');
+  }
+  function exportPDF() {
+    const rows = S.scopedStudents().slice().sort(function (a, b) { return String(a.className).localeCompare(String(b.className)); });
+    const html = S.printDocWrap('<h1>كشف أسماء الطلاب — ' + esc(S.state.settings.school) + '</h1>' +
+      '<p style="text-align:center">العام الدراسي ' + esc(S.state.settings.year) + ' — إجمالي الطلاب: ' + rows.length + '</p>' +
+      '<table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr><th>م</th><th>الطالب</th><th>الصف / الشعبة</th><th>الرقم المدرسي</th><th>الرصيد</th></tr></thead><tbody>' +
+      rows.map(function (s, i) {
+        return '<tr><td>' + (i + 1) + '</td><td>' + esc(s.name) + '</td><td>' + esc(S.classLabel(s.className)) + '</td><td>' + esc(s.studentNo) + '</td><td>' + s.balance + '</td></tr>';
+      }).join('') + '</tbody></table>' +
+      '<p style="margin-top:30px;text-align:center;font-size:11px">تصميم وتطوير: أ. علاء محمد عبدالسميع — معلم الذكاء الاصطناعي والتكنولوجيا</p>');
+    S.printWindow(html);
+    S.toast('افتح نافذة الطباعة واختر "حفظ كملف PDF"');
+  }
+
+  function parseSchoolCSV(text) {
+    const lines = String(text || '').replace(/^\ufeff/, '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+    const parse = function (line) {
+      if (line.length > 1 && line.charAt(0) === '"' && line.charAt(line.length - 1) === '"') line = line.slice(1, -1);
+      return line.split(',');
+    };
+    const rows = lines.map(parse);
+    const head = rows[0] || [];
+    const idx = function (names) {
+      for (let i = 0; i < names.length; i++) { const p = head.indexOf(names[i]); if (p >= 0) return p; }
+      return -1;
+    };
+    const iNo = idx(['رقم_الطالب', 'رقم الطالب', 'studentNo']);
+    const iName = idx(['إسم_الطالب', 'اسم الطالب', 'name']);
+    const iEn = idx(['Name_En', 'nameEn']);
+    const iGrade = idx(['الصف', 'grade']);
+    const iSec = idx(['الشعبة', 'section']);
+    const iId = idx(['الهوية', 'emiratesId']);
+    const iParent = idx(['هاتف_ولي_الأمر', 'parentPhone']);
+    const iStPhone = idx(['هاتف_الطالب', 'studentPhone']);
+    const iNat = idx(['الجنسية', 'nationality']);
+    if (iNo < 0) throw new Error('لم يتم العثور على عمود رقم الطالب');
+    const students = [];
+    const classes = {};
+    rows.slice(1).forEach(function (r) {
+      const no = String(r[iNo] || '').trim();
+      if (!no) return;
+      const grade = iGrade >= 0 ? String(r[iGrade] || '').trim() : '';
+      const sec = iSec >= 0 ? String(r[iSec] || '').trim() : '';
+      if (sec) classes[sec] = sec;
+      students.push({
+        studentNo: no,
+        name: iName >= 0 ? String(r[iName] || '').trim() : no,
+        nameEn: iEn >= 0 ? String(r[iEn] || '').trim() : '',
+        className: sec,
+        gradeAr: grade,
+        emiratesId: iId >= 0 ? String(r[iId] || '').trim() : '',
+        parentPhone: iParent >= 0 ? String(r[iParent] || '').trim() : '',
+        studentPhone: iStPhone >= 0 ? String(r[iStPhone] || '').trim() : '',
+        nationality: iNat >= 0 ? String(r[iNat] || '').trim() : ''
+      });
+    });
+    return { students: students, classes: Object.keys(classes) };
+  }
 
   /* ---------- الأحداث: النقر ---------- */
   document.addEventListener('click', function (e) {
@@ -181,36 +339,40 @@
 
     if (a === 'login-pick') {
       S.ui.loginRole = el.dataset.role;
-      $$('.account-type').forEach(function (b) { b.classList.toggle('active', b.dataset.role === S.ui.loginRole); });
-      const isParent = S.ui.loginRole === 'parent';
-      $$('.staff-only').forEach(function (x) { x.hidden = isParent; });
-      $$('.parent-only').forEach(function (x) { x.hidden = !isParent; });
+      renderLogin();
       return;
     }
-    if (a === 'lang-toggle') { S.toast('النسخة الإنجليزية ستكون متاحة في الإصدار القادم'); return; }
-    if (a === 'forgot' || a === 'login-mini' || a === 'teacher-register') {
-      S.toast('سيتم تفعيل هذه الخدمة مع ربط النظام بالحسابات الرسمية');
+    if (a === 'lang-toggle') {
+      S.ui.lang = S.ui.lang === 'ar' ? 'en' : 'ar';
+      S.state.lang = S.ui.lang; S.saveState();
+      if (S.ui.logged) render(); else renderLogin();
+      applyLangAndTheme();
       return;
     }
-    if (a === 'login-role') {
-      S.closeModal();
-      S.ui.role = el.dataset.role;
-      S.ui.view = defaultView(S.ui.role);
-      S.ui.logged = true;
-      S.ui.portalStudentId = (S.state.students[0] || {}).id;
-      render();
-      S.toast('مرحباً بك في منصة سلوكي', 'success');
+    if (a === 'theme-toggle') {
+      S.ui.dark = !S.ui.dark;
+      S.state.dark = S.ui.dark; S.saveState();
+      applyLangAndTheme();
+      if (S.ui.logged) { render(); } else { renderLogin(); }
       return;
     }
+    if (a === 'toggle-password') {
+      const input = $('#login-pass');
+      const btn = el;
+      if (!input) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.setAttribute('aria-label', show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور');
+      btn.classList.toggle('visible', show);
+      return;
+    }
+    if (a === 'forgot') { openForgotModal(); return; }
+    if (a === 'login-mini') { openParentHelpModal(); return; }
+    if (a === 'teacher-register') { openTeacherRegisterModal(); return; }
+    if (a === 'change-password') { openChangePasswordModal(); return; }
+    if (a === 'edit-parent-phone') { openParentPhoneModal(id); return; }
+    if (a === 'import-data') { openImportModal(); return; }
     if (a === 'logout') { S.ui.logged = false; renderLogin(); return; }
-    if (a === 'switch-role') {
-      S.openModal('تغيير الصلاحية', '<p style="font-size:12px;color:var(--muted)">اختر الدور الذي تريد العمل به. البيانات نفسها مشتركة على هذا الجهاز.</p><div class="role-grid">' +
-        R.roles.map(function (r) {
-          return '<button class="role-card" data-action="login-role" data-role="' + r.id + '"><div class="role-icon">' + icon(r.icon, 22) + '</div>' +
-            '<strong>' + esc(r.name) + '</strong><small>' + esc(r.holder) + '</small></button>';
-        }).join('') + '</div>');
-      return;
-    }
     if (a === 'nav') {
       S.closeModal();
       S.ui.view = el.dataset.view;
@@ -276,12 +438,16 @@
     if (a === 'export-students') { exportStudents(); return; }
     if (a === 'export-records') { exportRecords(); return; }
     if (a === 'export-cases') { exportCases(); return; }
+    if (a === 'export-excel') { exportExcel(); return; }
+    if (a === 'export-pdf') { exportPDF(); return; }
     if (a === 'export-json') { exportJSON(); return; }
     if (a === 'import-json') { S.modals.importForm(); return; }
     if (a === 'reset-data') { S.modals.confirmReset(); return; }
     if (a === 'confirm-reset') {
-      S.setState(S.seedState()); S.closeModal(); S.ui.view = 'dashboard'; render();
-      S.toast('تمت إعادة الضبط', 'success');
+      const fresh = S.seedState();
+      fresh.lang = S.ui.lang; fresh.dark = S.ui.dark;
+      S.setState(fresh); S.closeModal(); S.ui.view = 'dashboard'; render();
+      S.toast(window.I18N.t('تمت إعادة الضبط', S.ui.lang), 'success');
       return;
     }
   });
@@ -295,7 +461,66 @@
     if (k === 'student-search') { captureDraft(); S.ui.draft.studentSearch = el.value; render(); return; }
     if (k === 'positive-category') { captureDraft(); S.ui.draft.category = el.value; S.ui.draft.positiveIndex = 0; render(); return; }
     if (k === 'portal-student') { S.ui.portalStudentId = el.value; render(); return; }
+    if (k === 'violation-class' || k === 'positive-class') {
+      captureDraft(); S.ui.draft.filterClass = el.value; S.ui.draft.studentId = ''; render(); return;
+    }
+    if (k === 'login-live') { validateLoginField(el); return; }
+    if (k === 'register-live') { validateRegisterField(el); return; }
   });
+
+  document.addEventListener('input', function (e) {
+    const el = e.target.closest('[data-change]');
+    if (!el) return;
+    if (el.dataset.change === 'login-live') validateLoginField(el);
+    if (el.dataset.change === 'register-live') validateRegisterField(el);
+  });
+
+  function setFieldError(input, message) {
+    const box = input && input.parentNode && input.parentNode.parentNode
+      ? input.parentNode.parentNode.querySelector('[data-error-for="' + input.name + '"]') : null;
+    if (box) box.textContent = message ? window.I18N.t(message, S.ui.lang) : '';
+    if (input) input.classList.toggle('invalid', !!message);
+  }
+
+  function validateLoginField(input) {
+    const v = String(input.value || '').trim();
+    if (!v) { setFieldError(input, ''); return; }
+    if (input.name === 'email') {
+      const ok = S.ui.loginRole !== 'teacher' || /@/.test(v);
+      setFieldError(input, ok ? '' : 'أدخل بريداً وزارياً صحيحاً');
+    } else if (input.name === 'studentNo') {
+      const found = S.findStudentByIdentifier(v, S.ui.loginRole === 'student');
+      setFieldError(input, found ? '' : 'الرقم غير موجود');
+    } else setFieldError(input, '');
+  }
+
+  function passwordScore(v) {
+    let s = 0;
+    if (String(v).length >= 6) s++;
+    if (/[A-Za-z]/.test(v) && /\d/.test(v)) s++;
+    if (/[^A-Za-z0-9]/.test(v) || String(v).length >= 10) s++;
+    return s;
+  }
+
+  function validateRegisterField(input) {
+    const v = String(input.value || '').trim();
+    if (input.name === 'regEmail' && v) {
+      setFieldError(input, S.isOfficialEmail(v) ? '' : 'استخدم البريد الوزاري المؤسسي — البريدات المجانية غير مسموحة');
+    }
+    if (input.name === 'regPassword' || input.name === 'regConfirm') {
+      const form = input.closest('form');
+      const pass = form && form.querySelector('[name="regPassword"]');
+      const confirm = form && form.querySelector('[name="regConfirm"]');
+      const bar = form && form.querySelector('.strength-fill');
+      const label = form && form.querySelector('.strength-label');
+      const score = passwordScore(pass ? pass.value : '');
+      if (bar) { bar.style.width = (score * 33.3) + '%'; bar.className = 'strength-fill s' + score; }
+      if (label) label.textContent = score >= 3 ? 'قوي' : (score === 2 ? 'متوسط' : (score === 1 ? 'ضعيف' : '—'));
+      if (input.name === 'regConfirm' && confirm && pass && confirm.value && confirm.value !== pass.value) {
+        setFieldError(input, 'كلمتا المرور غير متطابقتين');
+      } else setFieldError(input, '');
+    }
+  }
 
   /* ---------- الأحداث: النماذج ---------- */
   document.addEventListener('submit', function (e) {
@@ -307,22 +532,51 @@
     const get = function (k) { return String(fd.get(k) == null ? '' : fd.get(k)).trim(); };
 
     if (form === 'login') {
-      const role = S.ui.loginRole || 'counselor';
-      if (role === 'parent') {
-        const no = get('studentNo').trim();
-        const st = S.state.students.find(function (s) {
-          return String(s.studentNo || '').trim().toLowerCase() === no.toLowerCase();
-        });
-        if (!st) { S.toast('رقم الطالب غير صحيح، يرجى المراجعة', 'error'); return; }
-        S.ui.portalStudentId = st.id;
-      } else {
-        S.ui.portalStudentId = (S.state.students[0] || {}).id;
-      }
+      const role = S.ui.loginRole || 'teacher';
+      const identifier = role === 'student' || role === 'parent' ? get('studentNo') : get('email');
+      const result = S.authenticate(role, identifier, get('password'));
+      if (!result.ok) { S.toast(result.msg, 'error'); return; }
+      const remember = f.querySelector('[name="remember"]');
+      try {
+        if (remember && remember.checked) localStorage.setItem('sulouki_remember', JSON.stringify({ role: role, identifier: identifier }));
+        else localStorage.removeItem('sulouki_remember');
+      } catch (e) { /* تخزين غير متاح */ }
       S.ui.role = role;
-      S.ui.view = defaultView(S.ui.role);
+      S.ui.userId = result.user ? result.user.id : null;
+      S.ui.portalStudentId = result.studentId || null;
+      S.ui.view = defaultView(role);
       S.ui.logged = true;
       render();
       S.toast(role === 'parent' ? 'مرحباً بك، تم عرض مستوى ابنك' : 'تم تسجيل الدخول بنجاح', 'success');
+      return;
+    }
+
+    if (form === 'teacherRegister') {
+      const result = S.registerTeacher({ name: get('regName'), email: get('regEmail'), password: get('regPassword'), phone: get('regPhone') });
+      if (!result.ok) { S.toast(result.msg, 'error'); return; }
+      S.closeModal();
+      S.ui.loginRole = 'teacher';
+      renderLogin();
+      S.toast('تم إنشاء حسابك. سجل الدخول بالبريد الوزاري وكلمة المرور', 'success');
+      return;
+    }
+
+    if (form === 'changePassword') {
+      const result = S.changePassword(S.ui.userId, get('currentPassword'), get('newPassword'));
+      if (!result.ok) { S.toast(result.msg, 'error'); return; }
+      S.closeModal();
+      S.toast(result.msg, 'success');
+      return;
+    }
+
+    if (form === 'parentPhone') {
+      const st = S.findStudent(f.dataset.id);
+      if (!st) { S.toast('الطالب غير موجود', 'error'); return; }
+      st.parentPhone = get('parentPhone');
+      st.parentName = get('parentName') || st.parentName;
+      st.studentPhone = get('studentPhone') || st.studentPhone;
+      S.saveState(); S.closeModal(); render();
+      S.toast('تم تحديث بيانات التواصل مع ولي الأمر', 'success');
       return;
     }
 
@@ -407,7 +661,7 @@
 
     if (form === 'settings') {
       const s = S.state.settings;
-      ['school', 'year', 'principal', 'counselor', 'counselorPhone', 'whatsapp', 'sms'].forEach(function (k) { s[k] = get(k); });
+      ['school', 'year', 'principal', 'counselor', 'counselorPhone', 'supportPhone', 'whatsapp', 'sms'].forEach(function (k) { if (get(k)) s[k] = get(k); });
       s.positivePoints = Math.max(1, Number(get('positivePoints')) || 2);
       s.leadershipPoints = Math.max(1, Number(get('leadershipPoints')) || 3);
       S.saveState(); render(); S.toast('تم حفظ الإعدادات', 'success');
@@ -419,6 +673,23 @@
       if (!c) return;
       c.decision = get('decision'); c.notes = get('notes'); c.status = get('status');
       S.saveState(); S.closeModal(); render(); S.toast('تم حفظ قرار الحالة', 'success');
+      return;
+    }
+
+    if (form === 'importData') {
+      const file = fd.get('file');
+      if (!file || !file.name) { S.toast('يرجى اختيار ملف', 'error'); return; }
+      const reader = new FileReader();
+      reader.onload = function () {
+        try {
+          const text = String(reader.result || '').replace(/^\ufeff/, '');
+          const payload = /\.json$/i.test(file.name) ? JSON.parse(text) : parseSchoolCSV(text);
+          const added = S.applyImported(payload);
+          S.closeModal(); render();
+          S.toast('تم الاستيراد: ' + added.students + ' طالب، ' + added.staff + ' موظف، ' + added.classes + ' فصل', 'success');
+        } catch (err) { S.toast('تعذر استيراد الملف: ' + err.message, 'error'); }
+      };
+      reader.readAsText(file, 'utf-8');
       return;
     }
 
@@ -439,6 +710,76 @@
       return;
     }
   });
+
+  function openTeacherRegisterModal() {
+    S.openModal('تسجيل معلم جديد',
+      '<div class="inline-note">استخدم بريدك الوزاري الرسمي (@moe.sch.ae). البريدات المجانية مثل Gmail وYahoo غير مسموحة.</div>' +
+      '<form data-form="teacherRegister" novalidate>' +
+      '<div class="form-row"><div><label class="field-label">اسم المعلم</label><input name="regName" type="text" placeholder="الاسم الكامل" data-change="register-live"></div>' +
+      '<div><label class="field-label">رقم الهاتف</label><input name="regPhone" type="tel" placeholder="05xxxxxxxx"></div></div>' +
+      '<div class="field"><label class="field-label">البريد الوزاري</label><input name="regEmail" type="email" placeholder="name@moe.sch.ae" data-change="register-live">' +
+      '<div class="field-error" data-error-for="regEmail"></div></div>' +
+      '<div class="form-row"><div><label class="field-label">كلمة المرور</label><input name="regPassword" type="password" value="alaa1234" data-change="register-live">' +
+      '<div class="strength"><div class="strength-track"><i class="strength-fill s0"></i></div><span class="strength-label">—</span></div></div>' +
+      '<div><label class="field-label">تأكيد كلمة المرور</label><input name="regConfirm" type="password" value="alaa1234" data-change="register-live">' +
+      '<div class="field-error" data-error-for="regConfirm"></div></div></div>' +
+      '<div class="form-actions"><button class="btn btn-primary" type="submit">Create account / إنشاء الحساب</button>' +
+      '<button class="btn" type="button" data-action="close-modal">إلغاء</button></div></form>');
+  }
+
+  function openForgotModal() {
+    S.openModal('استعادة كلمة المرور',
+      '<p>لأسباب أمنية، تتم إعادة تعيين كلمة المرور من قبل مدير المدرسة أو المرشد الأكاديمي.</p>' +
+      '<div class="inline-note warn">تواصل مع الدعم الفني: 0506502620، أو مع الأستاذ أحمد المغاوري: 0542147656.</div>' +
+      '<div class="form-actions"><button class="btn btn-primary" type="button" data-action="close-modal">حسناً</button></div>');
+  }
+
+  function openParentHelpModal() {
+    S.openModal('دليل ولي الأمر',
+      '<p>لا يلزم إنشاء حساب منفصل لولي الأمر. اختر «ولي أمر» ثم أدخل <strong>الرقم المدرسي للابن</strong> كما يظهر في كشف الطلاب.</p>' +
+      '<div class="inline-note">لتعديل رقم الهاتف أو إضافته، يرجى التواصل مع مدير المدرسة من شاشة إدارة الطلاب.</div>' +
+      '<div class="form-actions"><button class="btn btn-primary" type="button" data-action="close-modal">حسناً</button></div>');
+  }
+
+  function openChangePasswordModal() {
+    S.openModal('تغيير كلمة المرور',
+      '<form data-form="changePassword" novalidate>' +
+      '<div class="field"><label class="field-label">كلمة المرور الحالية</label><input name="currentPassword" type="password" placeholder="••••••••"></div>' +
+      '<div class="field"><label class="field-label">كلمة المرور الجديدة</label><input name="newPassword" type="password" placeholder="6 أحرف على الأقل"></div>' +
+      '<div class="inline-note warn">احتفظ بكلمة المرور الجديدة ولا تشاركها مع أي شخص.</div>' +
+      '<div class="form-actions"><button class="btn btn-primary" type="submit">حفظ كلمة المرور</button>' +
+      '<button class="btn" type="button" data-action="close-modal">إلغاء</button></div></form>');
+  }
+
+  function openParentPhoneModal(studentId) {
+    const st = S.findStudent(studentId);
+    if (!st) { S.toast('يرجى اختيار الطالب أولاً', 'error'); return; }
+    S.openModal('بيانات التواصل مع ولي الأمر — ' + esc(st.name),
+      '<form data-form="parentPhone" data-id="' + esc(st.id) + '">' +
+      '<div class="form-row"><div><label class="field-label">اسم ولي الأمر</label><input name="parentName" value="' + esc(st.parentName || '') + '"></div>' +
+      '<div><label class="field-label">هاتف ولي الأمر</label><input name="parentPhone" value="' + esc(st.parentPhone || '') + '" placeholder="05xxxxxxxx"></div></div>' +
+      '<div class="field"><label class="field-label">هاتف الطالب</label><input name="studentPhone" value="' + esc(st.studentPhone || '') + '"></div>' +
+      '<div class="form-actions"><button class="btn btn-primary" type="submit">حفظ البيانات</button>' +
+      '<button class="btn" type="button" data-action="close-modal">إلغاء</button></div></form>');
+  }
+
+  function parseSimpleCSV(text) {
+    return String(text || '').split(/\r?\n/).map(function (line) {
+      line = line.trim();
+      if (!line) return null;
+      if (line[0] === '"' && line[line.length - 1] === '"') line = line.slice(1, -1);
+      return line.split(',');
+    }).filter(Boolean);
+  }
+
+  function openImportModal() {
+    S.openModal('استيراد بيانات حقيقية',
+      '<div class="inline-note">يدعم الملفات: CSV للطلاب، أو JSON يحتوي على students / staff / classes. سيتم تجاهل السجلات المكررة.</div>' +
+      '<form data-form="importData">' +
+      '<div class="field"><label class="field-label">ملف البيانات</label><input name="file" type="file" accept=".csv,.json,text/csv,application/json"></div>' +
+      '<div class="form-actions"><button class="btn btn-primary" type="submit">استيراد</button>' +
+      '<button class="btn" type="button" data-action="close-modal">إلغاء</button></div></form>');
+  }
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') S.closeModal();

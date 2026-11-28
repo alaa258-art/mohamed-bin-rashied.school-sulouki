@@ -18,7 +18,7 @@
 
   /* ---------------- اللائحة ---------------- */
   v.regulation = function () {
-    let html = head('لائحة إدارة سلوك الطلبة', 'النص المعتمد للمدرسة — مدرسة محمد بن راشد للحلقة الثانية والثالثة بنين',
+    let html = head('لائحة إدارة سلوك الطلبة', 'النص المعتمد — ' + esc(S.state.settings.school),
       '<button class="btn" data-action="print-regulation">' + icon('print') + ' طباعة اللائحة</button>') +
       '<div class="inline-note"><strong>مقياس الرصيد السلوكي:</strong> يبدأ الطالب بـ 100 درجة. المستوى الإيجابي 80 درجة فأكثر، والمستوى غير المقبول 20 درجة أو أقل. يتم خصم الدرجات حسب درجة المخالفة، وتُضاف نقاط السلوك المتميز لرفع الرصيد.</div>' +
       '<div class="grid grid-2">';
@@ -48,12 +48,15 @@
     const s = S.state.settings;
     return head('إعدادات النظام', 'تخصيص البيانات العامة وقوالب الرسائل والنقاط',
       '<button class="btn" data-action="export-json">' + icon('download') + ' نسخة احتياطية</button>' +
-      '<button class="btn" data-action="import-json">' + icon('upload') + ' استعادة نسخة</button>') +
+      '<button class="btn" data-action="import-json">' + icon('upload') + ' استعادة نسخة</button>' +
+      '<button class="btn btn-primary" data-action="import-data">' + icon('upload') + ' استيراد بيانات حقيقية</button>') +
       '<form data-form="settings"><div class="grid grid-2">' +
       '<div class="card"><div class="card-head"><h3>' + icon('settings') + ' البيانات العامة</h3></div><div class="card-body">' +
       '<div class="form-row one"><label class="field-label">اسم المدرسة</label><input name="school" value="' + esc(s.school) + '"></div>' +
       '<div class="form-row"><div><label class="field-label">العام الدراسي</label><input name="year" value="' + esc(s.year) + '"></div>' +
       '<div><label class="field-label">رقم المرشد للتواصل</label><input name="counselorPhone" value="' + esc(s.counselorPhone) + '"></div></div>' +
+      '<div class="form-row"><div><label class="field-label">رقم الدعم الفني</label><input name="supportPhone" value="' + esc(s.supportPhone || '') + '"></div>' +
+      '<div><label class="field-label">المطوّر</label><input value="' + esc(s.developer || 'الأستاذ علاء محمد عبدالسميع') + '" disabled></div></div>' +
       '<div class="form-row"><div><label class="field-label">مدير المدرسة</label><input name="principal" value="' + esc(s.principal) + '"></div>' +
       '<div><label class="field-label">المرشد الأكاديمي</label><input name="counselor" value="' + esc(s.counselor) + '"></div></div>' +
       '<div class="form-row"><div><label class="field-label">نقاط السلوك الإيجابي العادية</label><input type="number" name="positivePoints" min="1" max="20" value="' + esc(s.positivePoints) + '"></div>' +
@@ -74,13 +77,14 @@
       '<div class="inline-note warn">تُحفظ البيانات محلياً في هذا المتصفح. استخدم "نسخة احتياطية" قبل مسح البيانات أو تغيير الجهاز.</div>' +
       '<div class="form-actions"><button class="btn" data-action="export-json">' + icon('download') + ' تصدير كل البيانات (JSON)</button>' +
       '<button class="btn" data-action="import-json">' + icon('upload') + ' استعادة من ملف</button>' +
-      '<button class="btn btn-danger" data-action="reset-data">إعادة الضبط للبيانات التجريبية</button></div></div></div>';
+      '<button class="btn btn-danger" data-action="reset-data">إعادة الضبط للبيانات الرسمية</button></div></div></div>';
   };
 
   /* ---------------- بوابة الطالب ---------------- */
   v.studentPortal = function () {
-    const st = S.findStudent(S.ui.portalStudentId) || S.state.students[0];
-    if (!st) return head('بوابة الطالب', 'لا توجد بيانات طلاب بعد') + '<div class="card"><div class="empty">أضف طلبة من لوحة المرشد أولاً</div></div>';
+    const st = S.ui.portalStudentId ? S.findStudent(S.ui.portalStudentId) : null;
+    if (!st) return head('بوابة الطالب', 'هذه البيانات خاصة بحسابك فقط') +
+      '<div class="card"><div class="empty"><span class="big">🔒</span>يرجى تسجيل الدخول برقمك المدرسي أو رقم هاتف ولي الأمر لعرض بياناتك.</div></div>';
     S.ui.portalStudentId = st.id;
     const rs = S.studentRecords(st.id);
     const c = S.counts(st.id);
@@ -114,16 +118,16 @@
 
   /* ---------------- بوابة ولي الأمر ---------------- */
   v.parentPortal = function () {
-    const st = S.findStudent(S.ui.portalStudentId) || S.state.students[0];
-    if (!st) return head('بوابة ولي الأمر', 'لا توجد بيانات طلاب بعد') + '<div class="card"><div class="empty">أضف طلبة من لوحة المرشد أولاً</div></div>';
+    const st = S.ui.portalStudentId ? S.findStudent(S.ui.portalStudentId) : null;
+    if (!st) return head('متابعة ابني', 'هذه البيانات خاصة بحسابك فقط') +
+      '<div class="card"><div class="empty"><span class="big">🔒</span>يرجى تسجيل الدخول برقم الطالب المدرسي لعرض مستوى ابنك.</div></div>';
     S.ui.portalStudentId = st.id;
     const c = S.counts(st.id);
     const notes = S.state.notifications.filter(function (n) { return n.studentId === st.id; }).slice(0, 8);
     const week = S.studentRecords(st.id).filter(function (r) { return S.inDays(r.date, 7); });
     const cls = S.balanceClass(st.balance);
-    return head('متابعة ابنك', 'تحديثات مباشرة من الأستاذ أحمد المغاوري — المرشد الأكاديمي',
-      '<select class="select-inline" data-change="portal-student">' +
-      S.options(S.state.students.map(function (s) { return { id: s.id, label: s.name + ' - ' + s.className }; }), st.id, 'id', 'label') + '</select>') +
+    return head('متابعة ابني', 'تحديثات مباشرة من الأستاذ أحمد المغاوري — المرشد الأكاديمي',
+      '<span class="top-chip">' + icon('shield', 13) + ' بيانات ابنك فقط</span>') +
       '<div class="student-hero"><div class="av">' + esc(S.initials(st.name)) + '</div><div><h1>' + esc(st.name) + '</h1><p>الصف ' + esc(st.className) + ' — ' + esc(st.studentNo) + '</p></div>' +
       '<div class="score"><b>' + st.balance + '</b><small>رصيد السلوك من 100</small></div></div>' +
       '<div class="grid grid-4" style="margin-top:16px">' +

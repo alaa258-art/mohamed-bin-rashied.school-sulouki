@@ -16,9 +16,18 @@
     return '<div class="stat ' + (kind || '') + '"><div class="stat-ico">' + icon(ico, 22) + '</div>' +
       '<div><div class="stat-val">' + value + '</div><div class="stat-label">' + label + '</div></div></div>';
   };
-  const studentSelect = function (selected) {
-    return S.options(S.scopedStudents().map(function (s) {
-      return { id: s.id, label: s.name + ' – ' + s.className + ' (' + s.studentNo + ')' };
+  const classOptions = function (selected) {
+    const list = [{ v: 'all', l: 'كل الصفوف والشعب' }].concat(S.state.settings.classes.map(function (c) {
+      return { v: c, l: S.classLabel(c) };
+    }));
+    return S.options(list, selected || 'all', 'v', 'l');
+  };
+  const studentSelect = function (selected, className) {
+    const list = S.scopedStudents().filter(function (s) {
+      return !className || className === 'all' || s.className === className;
+    });
+    return S.options(list.map(function (s) {
+      return { id: s.id, label: s.name + ' – ' + S.classLabel(s.className) + ' (' + s.studentNo + ')' };
     }), selected, 'id', 'label');
   };
   const teacherSelect = function (selected) {
@@ -117,20 +126,24 @@
     const list = S.scopedStudents().filter(function (s) {
       return !q || (s.name + ' ' + s.className + ' ' + s.studentNo).indexOf(q) >= 0;
     });
-    return head('إدارة الطلاب', 'ملفات سلوكية لكل طالب في الحلقة الثانية والثالثة',
+    return head('إدارة الطلاب', 'ملفات سلوكية لكل طالب — ' + esc(S.state.settings.school),
       '<button class="btn btn-primary" data-action="add-student">' + icon('plus') + ' إضافة طالب</button>' +
       '<button class="btn" data-action="export-students">' + icon('download') + ' تصدير CSV</button>' +
+      '<button class="btn" data-action="export-excel">' + icon('download') + ' تصدير Excel</button>' +
+      '<button class="btn" data-action="export-pdf">' + icon('print') + ' تصدير PDF</button>' +
+      '<button class="btn" data-action="import-data">' + icon('upload') + ' استيراد بيانات</button>' +
       '<input type="text" class="select-inline" style="width:190px" placeholder="بحث بالاسم أو الصف" value="' + esc(q) + '" data-change="student-search">') +
       '<div class="card"><div class="card-head"><h3>' + icon('users') + ' قائمة الطلاب</h3><span class="hint">' + list.length + ' طالب</span></div>' +
       '<div class="table-wrap"><table><thead><tr><th>الطالب</th><th>الرقم المدرسي</th><th>الصف</th><th>الرصيد</th><th>مخالفات</th><th>إيجابي</th><th>ولي الأمر</th><th>إجراءات</th></tr></thead><tbody>' +
       (list.map(function (s) {
         const c = S.counts(s.id);
-        return '<tr><td><strong>' + esc(s.name) + '</strong></td><td>' + esc(s.studentNo) + '</td><td>' + esc(s.className) + '</td>' +
+        return '<tr><td><strong>' + esc(s.name) + '</strong>' + (s.nameEn ? '<span class="sub">' + esc(s.nameEn) + '</span>' : '') + '</td><td>' + esc(s.studentNo) + '</td><td>' + esc(S.classLabel(s.className)) + '</td>' +
           '<td style="min-width:120px">' + S.balanceBadge(s.balance) + '<div class="progress ' + (S.balanceClass(s.balance) === 'high' ? '' : S.balanceClass(s.balance)) + '"><i style="width:' + s.balance + '%"></i></div></td>' +
           '<td>' + c.violations + '</td><td><span class="badge ok">+' + c.points + '</span></td>' +
-          '<td>' + esc(s.parentName) + '<span class="sub">' + esc(s.parentPhone) + '</span></td>' +
+          '<td>' + esc(s.parentName) + '<span class="sub">' + esc(s.parentPhone || '—') + '</span></td>' +
           '<td class="no-print"><button class="btn btn-sm" data-action="view-file" data-id="' + s.id + '">الملف</button> ' +
           '<button class="btn btn-sm" data-action="compose-notification" data-id="' + s.id + '">إشعار</button> ' +
+          (S.ui.role === 'principal' ? '<button class="btn btn-sm" data-action="edit-parent-phone" data-id="' + s.id + '">هاتف ولي الأمر</button> ' : '') +
           '<button class="btn btn-sm" data-action="edit-student" data-id="' + s.id + '">' + icon('edit', 13) + '</button> ' +
           '<button class="btn btn-sm btn-danger" data-action="delete-student" data-id="' + s.id + '">' + icon('trash', 13) + '</button></td></tr>';
       }).join('') || '<tr><td colspan="8" class="empty"><span class="big">⌕</span>لا يوجد طلاب مطابقون</td></tr>') + '</tbody></table></div></div>';
@@ -147,7 +160,8 @@
       '<div class="grid grid-2"><div class="card"><div class="card-head"><h3>' + icon('alert') + ' بيانات المخالفة</h3><span class="hint">3 نقرات لتسجيل المخالفة</span></div><div class="card-body">' +
       '<div class="inline-note">تنبيه: يتم احتساب الخصم فور الحفظ، ويُفتح ملف دراسة حالة عند بلوغ 10 درجات من مخالفات الدرجة الأولى أو 20 درجة من الدرجة الثانية.</div>' +
       '<form data-form="violation">' +
-      '<div class="form-row"><div><label class="field-label">الطالب</label><select name="studentId" data-form-field>' + studentSelect(draftVal('studentId')) + '</select></div>' +
+      '<div class="form-row three"><div><label class="field-label">الصف / الشعبة</label><select name="filterClass" data-form-field data-change="violation-class">' + classOptions(draftVal('filterClass', 'all')) + '</select></div>' +
+      '<div><label class="field-label">الطالب</label><select name="studentId" data-form-field>' + studentSelect(draftVal('studentId'), draftVal('filterClass', 'all')) + '</select></div>' +
       '<div><label class="field-label">المعلم المسجّل</label><select name="teacher" data-form-field>' + teacherSelect(draftVal('teacher')) + '</select></div></div>' +
       '<label class="field-label">درجة المخالفة</label><div class="toolbar">' + [1, 2, 3, 4].map(function (k) {
         return '<button type="button" class="btn ' + (k === deg ? 'btn-primary' : '') + '" data-action="pick-degree" data-degree="' + k + '">' + R.degrees[k].title + ' (' + R.degrees[k].points + ')</button>';
@@ -186,7 +200,8 @@
     return head('رصد السلوك المتميز', 'الإيجابيات ترفع الرصيد وتظهر في لوحة الشرف',
       '<span class="top-chip">النقاط المضافة: +' + esc(pts) + '</span>') +
       '<div class="grid grid-2"><div class="card"><div class="card-head"><h3>' + icon('star') + ' تسجيل سلوك إيجابي</h3></div><div class="card-body">' +
-      '<form data-form="positive"><div class="form-row"><div><label class="field-label">الطالب</label><select name="studentId" data-form-field>' + studentSelect(draftVal('studentId')) + '</select></div>' +
+      '<form data-form="positive"><div class="form-row three"><div><label class="field-label">الصف / الشعبة</label><select name="filterClass" data-form-field data-change="positive-class">' + classOptions(draftVal('filterClass', 'all')) + '</select></div>' +
+      '<div><label class="field-label">الطالب</label><select name="studentId" data-form-field>' + studentSelect(draftVal('studentId'), draftVal('filterClass', 'all')) + '</select></div>' +
       '<div><label class="field-label">المعلم/المرشد</label><select name="teacher" data-form-field>' + teacherSelect(draftVal('teacher')) + '</select></div></div>' +
       '<div class="form-row"><div><label class="field-label">مجموعة السلوك</label><select name="category" data-form-field data-change="positive-category">' +
       S.options(R.positiveCategories.map(function (c) { return c.title; }), cat) + '</select></div>' +
@@ -219,7 +234,7 @@
       '<div class="toolbar">' +
       '<select class="select-inline" data-change="filter" data-key="type">' + S.options([{ v: 'all', l: 'كل الأنواع' }, { v: 'violation', l: 'مخالفات فقط' }, { v: 'positive', l: 'إيجابيات فقط' }], f.type, 'v', 'l') + '</select>' +
       '<select class="select-inline" data-change="filter" data-key="degree">' + S.options([{ v: 'all', l: 'كل الدرجات' }, { v: '1', l: 'الدرجة الأولى' }, { v: '2', l: 'الدرجة الثانية' }, { v: '3', l: 'الدرجة الثالثة' }, { v: '4', l: 'الدرجة الرابعة' }], f.degree, 'v', 'l') + '</select>' +
-      '<select class="select-inline" data-change="filter" data-key="className">' + S.options([{ v: 'all', l: 'كل الصفوف' }].concat(S.state.settings.classes.map(function (c) { return { v: c, l: c }; })), f.className, 'v', 'l') + '</select>' +
+      '<select class="select-inline" data-change="filter" data-key="className">' + S.options([{ v: 'all', l: 'كل الصفوف' }].concat(S.state.settings.classes.map(function (c) { return { v: c, l: S.classLabel(c) }; })), f.className, 'v', 'l') + '</select>' +
       '<select class="select-inline" data-change="filter" data-key="period">' + S.options([{ v: '7', l: 'آخر 7 أيام' }, { v: '30', l: 'آخر 30 يوماً' }, { v: '90', l: 'آخر 90 يوماً' }, { v: 'all', l: 'كل الفصل' }], f.period, 'v', 'l') + '</select>' +
       '</div></div><div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الطالب</th><th>الصف</th><th>النوع</th><th>البند</th><th>النقاط</th><th>المسجّل</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>' +
       (list.slice(0, 200).map(function (r) {
@@ -311,10 +326,12 @@
     }).filter(function (x) { return x.n > 0; });
     return head('التقارير والإحصائيات', 'تقارير قابلة للطباعة والتصدير للإدارة وأولياء الأمور',
       '<button class="btn" data-action="export-records">' + icon('download') + ' تصدير CSV</button>' +
+      '<button class="btn" data-action="export-excel">' + icon('download') + ' تصدير Excel</button>' +
+      '<button class="btn" data-action="export-pdf">' + icon('print') + ' تصدير PDF</button>' +
       '<button class="btn btn-primary" data-action="print-report">' + icon('print') + ' طباعة التقرير</button>') +
       '<div class="card"><div class="card-head"><h3>' + icon('chart') + ' إعدادات التقرير</h3></div><div class="card-body tight"><div class="toolbar">' +
       '<select class="select-inline" data-change="filter" data-key="period">' + S.options([{ v: '7', l: 'آخر 7 أيام' }, { v: '30', l: 'آخر 30 يوماً' }, { v: '90', l: 'آخر 90 يوماً' }, { v: 'all', l: 'كل الفصل' }], f.period, 'v', 'l') + '</select>' +
-      '<select class="select-inline" data-change="filter" data-key="className">' + S.options([{ v: 'all', l: 'كل الصفوف' }].concat(S.state.settings.classes.map(function (c) { return { v: c, l: c }; })), f.className, 'v', 'l') + '</select>' +
+      '<select class="select-inline" data-change="filter" data-key="className">' + S.options([{ v: 'all', l: 'كل الصفوف' }].concat(S.state.settings.classes.map(function (c) { return { v: c, l: S.classLabel(c) }; })), f.className, 'v', 'l') + '</select>' +
       '</div></div></div>' +
       '<div class="grid grid-4" style="margin-bottom:18px">' +
       stat('users', students.length, 'عدد الطلاب') + stat('alert', viol.length, 'إجمالي المخالفات', 'danger') +
@@ -325,7 +342,7 @@
       S.barsHTML([{ label: 'مخالفات', value: viol.length }, { label: 'إيجابيات', value: pos.length }], 'gold') + '</div></div></div>' +
       '<div class="card"><div class="card-head"><h3>' + icon('list') + ' ملخص حسب الصف</h3></div><div class="table-wrap"><table><thead><tr><th>الصف</th><th>عدد المخالفات</th><th>الدرجات المخصومة</th><th>نسبة من الإجمالي</th></tr></thead><tbody>' +
       (byClass.map(function (x) {
-        return '<tr><td>' + esc(x.c) + '</td><td>' + x.n + '</td><td>' + x.pts + '</td><td>' + (viol.length ? Math.round(x.n / viol.length * 100) : 0) + '%</td></tr>';
+        return '<tr><td>' + esc(S.classLabel(x.c)) + '</td><td>' + x.n + '</td><td>' + x.pts + '</td><td>' + (viol.length ? Math.round(x.n / viol.length * 100) : 0) + '%</td></tr>';
       }).join('') || '<tr><td colspan="4" class="empty">لا توجد بيانات في الفترة المحددة</td></tr>') + '</tbody></table></div></div>';
   };
 

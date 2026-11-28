@@ -39,6 +39,10 @@
     const x = S.ui.draft[key];
     return x == null || x === '' ? (def == null ? '' : def) : x;
   };
+  const termLabel = function (name) {
+    if (!window.I18N) return name;
+    return String(name).split(' + ').map(function (x) { return window.I18N.t(x, S.ui.lang); }).join(' + ');
+  };
 
   /* ---------------- لوحة التحكم ---------------- */
   v.dashboard = function () {
@@ -177,9 +181,11 @@
       '<select name="item" size="7" data-form-field>' + items.map(function (t, i) {
         return '<option value="' + i + '"' + (i === idx ? ' selected' : '') + '>' + (i + 1) + '. ' + esc(t) + '</option>';
       }).join('') + '</select>' +
-      '<div class="form-row three" style="margin-top:14px"><div><label class="field-label">التاريخ</label><input type="date" name="date" data-form-field value="' + draftVal('date', S.today()) + '"></div>' +
+      '<div class="form-row four" style="margin-top:14px"><div><label class="field-label">التاريخ</label><input type="date" name="date" data-form-field value="' + draftVal('date', S.today()) + '"></div>' +
       '<div><label class="field-label">الوقت</label><input type="time" name="time" data-form-field value="' + draftVal('time', S.nowTime()) + '"></div>' +
+      '<div><label class="field-label">الفصل الدراسي</label><select name="term" data-form-field>' + S.options(R.terms, draftVal('term', S.termForDate(draftVal('date', S.today())))) + '</select></div>' +
       '<div><label class="field-label">النقاط المخصومة</label><input type="text" value="' + d.points + '" disabled></div></div>' +
+      '<div class="inline-note">يُستخدم الفصل الدراسي في تقارير المقارنة بين الفصول الثلاثة لتحديد فترات القوة والضعف في رصد المخالفات.</div>' +
       '<div class="form-row one"><label class="field-label">ملاحظات (اختياري)</label><textarea name="note" data-form-field placeholder="سياق المخالفة، شهود، إجراء فوري…">' + esc(draftVal('note')) + '</textarea></div>' +
       '<div class="form-actions"><button class="btn btn-primary" type="submit">' + icon('check') + ' حفظ المخالفة وتحديث الرصيد</button>' +
       '<button type="button" class="btn" data-action="nav" data-view="regulation">عرض اللائحة كاملة</button></div>' +
@@ -215,8 +221,10 @@
       '<div><label class="field-label">النقاط المضافة</label><input type="number" name="points" min="1" max="20" data-form-field value="' + esc(pts) + '"></div></div>' +
       '<label class="field-label">السلوك المرصود من اللائحة</label><select name="item" size="7" data-form-field>' +
       catObj.items.map(function (t, i) { return '<option value="' + i + '"' + (i === idx ? ' selected' : '') + '>' + (i + 1) + '. ' + esc(t) + '</option>'; }).join('') + '</select>' +
-      '<div class="form-row" style="margin-top:14px"><div><label class="field-label">التاريخ</label><input type="date" name="date" data-form-field value="' + draftVal('date', S.today()) + '"></div>' +
+      '<div class="form-row three" style="margin-top:14px"><div><label class="field-label">التاريخ</label><input type="date" name="date" data-form-field value="' + draftVal('date', S.today()) + '"></div>' +
+      '<div><label class="field-label">الفصل الدراسي</label><select name="term" data-form-field>' + S.options(R.terms, draftVal('term', S.termForDate(draftVal('date', S.today())))) + '</select></div>' +
       '<div><label class="field-label">ملاحظات</label><input type="text" name="note" data-form-field placeholder="مثال: مبادرة صفية مميزة"></div></div>' +
+      '<div class="inline-note">اختر الفصل الدراسي ليظهر رصده ضمن مقارنة الإيجابيات والمخالفات بين الفصول الثلاثة في التقارير.</div>' +
       '<div class="form-actions"><button class="btn btn-success" type="submit">' + icon('check') + ' حفظ السلوك الإيجابي</button></div></form>' +
       '</div></div></div>' +
       '<div class="card"><div class="card-head"><h3>' + icon('trophy') + ' لوحة الشرف</h3><button class="btn btn-sm" data-action="nav" data-view="leaderboard">عرض الكل</button></div><div class="card-body">' +
@@ -231,6 +239,7 @@
     let list = S.state.records.filter(S.visibleRecord).filter(function (r) {
       if (f.type !== 'all' && r.type !== f.type) return false;
       if (f.degree !== 'all' && String(r.degree) !== String(f.degree)) return false;
+      if (f.term !== 'all' && (r.term || S.termForDate(r.date)) !== f.term) return false;
       if (f.className !== 'all') { const st = S.findStudent(r.studentId); if (!st || st.className !== f.className) return false; }
       if (f.period !== 'all' && !S.inDays(r.date, Number(f.period))) return false;
       return true;
@@ -243,13 +252,15 @@
       '<div class="toolbar">' +
       '<select class="select-inline" data-change="filter" data-key="type">' + S.options([{ v: 'all', l: 'كل الأنواع' }, { v: 'violation', l: 'مخالفات فقط' }, { v: 'positive', l: 'إيجابيات فقط' }], f.type, 'v', 'l') + '</select>' +
       '<select class="select-inline" data-change="filter" data-key="degree">' + S.options([{ v: 'all', l: 'كل الدرجات' }, { v: '1', l: 'الدرجة الأولى' }, { v: '2', l: 'الدرجة الثانية' }, { v: '3', l: 'الدرجة الثالثة' }, { v: '4', l: 'الدرجة الرابعة' }], f.degree, 'v', 'l') + '</select>' +
+      '<select class="select-inline" data-change="filter" data-key="term">' + S.options([{ v: 'all', l: 'كل الفصول الدراسية' }].concat(R.terms.map(function (term) { return { v: term, l: term }; })), f.term || 'all', 'v', 'l') + '</select>' +
       '<select class="select-inline" data-change="filter" data-key="className">' + S.options([{ v: 'all', l: 'كل الصفوف' }].concat(S.state.settings.classes.map(function (c) { return { v: c, l: S.classLabel(c) }; })), f.className, 'v', 'l') + '</select>' +
       '<select class="select-inline" data-change="filter" data-key="period">' + S.options([{ v: '7', l: 'آخر 7 أيام' }, { v: '30', l: 'آخر 30 يوماً' }, { v: '90', l: 'آخر 90 يوماً' }, { v: 'all', l: 'كل الفصل' }], f.period, 'v', 'l') + '</select>' +
-      '</div></div><div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الطالب</th><th>الصف</th><th>النوع</th><th>البند</th><th>النقاط</th><th>المسجّل</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>' +
+      '</div></div><div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الفصل الدراسي</th><th>الطالب</th><th>الصف</th><th>النوع</th><th>البند</th><th>النقاط</th><th>المسجّل</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>' +
       (list.slice(0, 200).map(function (r) {
         const st = S.findStudent(r.studentId) || {};
         const d = R.degrees[r.degree];
-        return '<tr><td>' + fmt(r.date) + '<span class="sub">' + esc(r.time) + '</span></td><td><strong>' + esc(st.name) + '</strong></td><td>' + esc(st.className) + '</td>' +
+        return '<tr><td>' + fmt(r.date) + '<span class="sub">' + esc(r.time) + '</span></td>' +
+          '<td><span class="badge muted">' + esc(r.term || S.termForDate(r.date)) + '</span></td><td><strong>' + esc(st.name) + '</strong></td><td>' + esc(st.className) + '</td>' +
           '<td>' + (r.type === 'violation' ? '<span class="badge g' + r.degree + '">' + esc(d && d.title) + '</span>' : '<span class="badge ok">إيجابي</span>') + '</td>' +
           '<td style="max-width:300px">' + esc(r.itemText) + (r.note ? '<span class="sub">' + esc(r.note) + '</span>' : '') + '</td>' +
           '<td>' + (r.type === 'violation' ? '-' : '+') + r.points + '</td><td>' + esc(r.teacher) + '</td><td>' + statusBadge(r) + '</td>' +
@@ -259,7 +270,7 @@
             '<button class="btn btn-sm btn-danger" data-action="delete-record" data-id="' + r.id + '">حذف ورد النقاط</button> ' : '') +
           '<button class="btn btn-sm" data-action="record-detail" data-id="' + r.id + '">تفاصيل</button> ' +
           '<button class="btn btn-sm" data-action="compose-notification" data-id="' + r.id + '" data-record="1">إشعار</button></td></tr>';
-      }).join('') || '<tr><td colspan="9" class="empty">لا توجد سجلات مطابقة للفلاتر</td></tr>') + '</tbody></table></div></div>';
+      }).join('') || '<tr><td colspan="10" class="empty">لا توجد سجلات مطابقة للفلاتر</td></tr>') + '</tbody></table></div></div>';
   };
 
   /* ---------------- الحالات ---------------- */
@@ -324,6 +335,7 @@
     const f = S.ui.filters;
     const recs = S.state.records.filter(S.visibleRecord).filter(function (r) {
       return (f.period === 'all' || S.inDays(r.date, Number(f.period))) &&
+        (f.term === 'all' || (r.term || S.termForDate(r.date)) === f.term) &&
         (f.className === 'all' || (S.findStudent(r.studentId) || {}).className === f.className);
     });
     const viol = recs.filter(function (r) { return r.type === 'violation'; });
@@ -335,6 +347,37 @@
       const rs = viol.filter(function (r) { return (S.findStudent(r.studentId) || {}).className === c; });
       return { c: c, n: rs.length, pts: rs.reduce(function (a, r) { return a + r.points; }, 0) };
     }).filter(function (x) { return x.n > 0; });
+
+    /* مقارنة الفصول: تعتمد على كل السجلات في الصف المحدد بغض النظر عن فلترة الفترة/الفصل */
+    const allForCompare = S.state.records.filter(S.visibleRecord).filter(function (r) {
+      return f.className === 'all' || (S.findStudent(r.studentId) || {}).className === f.className;
+    });
+    const totalViolations = allForCompare.filter(function (r) { return r.type === 'violation'; }).length;
+    const termRows = R.terms.map(function (term) {
+      const tr = allForCompare.filter(function (r) { return (r.term || S.termForDate(r.date)) === term; });
+      const tv = tr.filter(function (r) { return r.type === 'violation'; });
+      const tp = tr.filter(function (r) { return r.type === 'positive'; });
+      return {
+        term: term,
+        short: term.replace('الفصل الدراسي ', ''),
+        violations: tv.length,
+        positives: tp.length,
+        deducted: tv.reduce(function (a, r) { return a + Number(r.points || 0); }, 0),
+        added: tp.reduce(function (a, r) { return a + Number(r.points || 0); }, 0),
+        share: totalViolations ? Math.round(tv.length / totalViolations * 100) : 0
+      };
+    });
+    const counts = termRows.map(function (x) { return x.violations; }).concat([0]);
+    const maxV = Math.max.apply(null, counts);
+    const minV = Math.min.apply(null, counts);
+    const worstNames = termRows.filter(function (x) { return x.violations === maxV; }).map(function (x) { return x.term; }).join(' + ');
+    const bestNames = termRows.filter(function (x) { return x.violations === minV; }).map(function (x) { return x.term; }).join(' + ');
+    const statusBadge = function (x) {
+      if (!x.violations || (minV < maxV && x.violations === minV)) return '<span class="badge ok">قوي</span>';
+      if (minV < maxV && x.violations === maxV) return '<span class="badge pending">يحتاج متابعة</span>';
+      return '<span class="badge muted">متوسط</span>';
+    };
+
     return head('التقارير والإحصائيات', 'تقارير قابلة للطباعة والتصدير للإدارة وأولياء الأمور',
       '<button class="btn" data-action="export-records">' + icon('download') + ' تصدير CSV</button>' +
       '<button class="btn" data-action="export-excel">' + icon('download') + ' تصدير Excel</button>' +
@@ -342,6 +385,7 @@
       '<button class="btn btn-primary" data-action="print-report">' + icon('print') + ' طباعة التقرير</button>') +
       '<div class="card"><div class="card-head"><h3>' + icon('chart') + ' إعدادات التقرير</h3></div><div class="card-body tight"><div class="toolbar">' +
       '<select class="select-inline" data-change="filter" data-key="period">' + S.options([{ v: '7', l: 'آخر 7 أيام' }, { v: '30', l: 'آخر 30 يوماً' }, { v: '90', l: 'آخر 90 يوماً' }, { v: 'all', l: 'كل الفصل' }], f.period, 'v', 'l') + '</select>' +
+      '<select class="select-inline" data-change="filter" data-key="term">' + S.options([{ v: 'all', l: 'كل الفصول الدراسية' }].concat(R.terms.map(function (term) { return { v: term, l: term }; })), f.term || 'all', 'v', 'l') + '</select>' +
       '<select class="select-inline" data-change="filter" data-key="className">' + S.options([{ v: 'all', l: 'كل الصفوف' }].concat(S.state.settings.classes.map(function (c) { return { v: c, l: S.classLabel(c) }; })), f.className, 'v', 'l') + '</select>' +
       '</div></div></div>' +
       '<div class="grid grid-4" style="margin-bottom:18px">' +
@@ -351,6 +395,13 @@
       S.barsHTML([1, 2, 3, 4].map(function (d) { return { label: R.degrees[d].title.replace('الدرجة ', ''), value: viol.filter(function (r) { return r.degree === d; }).length }; }), 'red') + '</div></div>' +
       '<div class="card"><div class="card-head"><h3>مقارنة إيجابي / سلبي</h3></div><div class="card-body">' +
       S.barsHTML([{ label: 'مخالفات', value: viol.length }, { label: 'إيجابيات', value: pos.length }], 'gold') + '</div></div></div>' +
+      '<div class="card"><div class="card-head"><h3>' + icon('chart') + ' مقارنة الفصول الدراسية</h3><span class="hint">كامل العام الدراسي — ' + esc(f.className === 'all' ? 'كل الصفوف' : S.classLabel(f.className)) + '</span></div><div class="card-body">' +
+      S.barsHTML(termRows.map(function (x) { return { label: x.short, value: x.violations }; }), 'red') +
+      (allForCompare.length ? '<div class="inline-note"><strong>قراءة المقارنة:</strong> <span>أقل فصل في رصد المخالفات: </span><strong>' + esc(termLabel(bestNames)) + '</strong><span> (' + minV + ') — </span><span>أكثر فصل في رصد المخالفات: </span><strong>' + esc(termLabel(worstNames)) + '</strong><span> (' + maxV + ')</span></div>' : '') +
+      '</div><div class="table-wrap"><table><thead><tr><th>الفصل الدراسي</th><th>المخالفات</th><th>الدرجات المخصومة</th><th>الإيجابيات</th><th>النقاط المضافة</th><th>نسبة من إجمالي المخالفات</th><th>المؤشر</th></tr></thead><tbody>' +
+      termRows.map(function (x) {
+        return '<tr><td><strong>' + esc(x.term) + '</strong></td><td>' + x.violations + '</td><td>' + x.deducted + '</td><td>' + x.positives + '</td><td>+' + x.added + '</td><td>' + x.share + '%</td><td>' + statusBadge(x) + '</td></tr>';
+      }).join('') + '</tbody></table></div></div>' +
       '<div class="card"><div class="card-head"><h3>' + icon('list') + ' ملخص حسب الصف</h3></div><div class="table-wrap"><table><thead><tr><th>الصف</th><th>عدد المخالفات</th><th>الدرجات المخصومة</th><th>نسبة من الإجمالي</th></tr></thead><tbody>' +
       (byClass.map(function (x) {
         return '<tr><td>' + esc(S.classLabel(x.c)) + '</td><td>' + x.n + '</td><td>' + x.pts + '</td><td>' + (viol.length ? Math.round(x.n / viol.length * 100) : 0) + '%</td></tr>';

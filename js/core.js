@@ -29,6 +29,13 @@ window.S = (function () {
     return ((p[0] || '')[0] || '') + ((p[1] || '')[0] || '');
   };
   const inDays = function (dateStr, n) { return !!dateStr && new Date(dateStr) >= new Date(shiftDate(n)); };
+  const termForDate = function (dateStr) {
+    const month = Number(String(dateStr || '').slice(5, 7)) || new Date(dateStr || S_TODAY_FALLBACK).getMonth() + 1;
+    if (month >= 9 && month <= 11) return R.terms[0];
+    if (month === 12 || month <= 2) return R.terms[1];
+    return R.terms[2];
+  };
+  const S_TODAY_FALLBACK = '2026-01-01';
 
   /* ---------- أيقونات ---------- */
   const ICONS = {
@@ -120,6 +127,7 @@ window.S = (function () {
     });
     s.records.forEach(function (r) {
       if (!isFinite(Number(r.points))) r.points = r.type === 'positive' ? (s.settings.positivePoints || 2) : (R.degrees[r.degree] ? R.degrees[r.degree].points : 0);
+      if (R.terms.indexOf(r.term) < 0) r.term = termForDate(r.date);
     });
     return s;
   };
@@ -453,11 +461,11 @@ window.S = (function () {
   api.ui = {
     logged: false, role: 'counselor', loginRole: 'teacher', userId: null, view: 'dashboard',
     lang: state.lang || 'ar', dark: !!state.dark,
-    draft: {}, filters: { type: 'all', degree: 'all', className: 'all', period: '30' },
+    draft: {}, filters: { type: 'all', degree: 'all', term: 'all', className: 'all', period: '30' },
     boardTab: 'balance', portalStudentId: null
   };
   api.R = R; api.$ = $; api.$$ = $$; api.uid = uid; api.esc = esc;
-  api.today = today; api.nowTime = nowTime; api.fmtDate = fmtDate; api.shiftDate = shiftDate;
+  api.today = today; api.nowTime = nowTime; api.fmtDate = fmtDate; api.shiftDate = shiftDate; api.termForDate = termForDate;
   api.initials = initials; api.inDays = inDays; api.icon = icon;
   api.state = state; api.saveState = saveState; api.setState = setState; api.defaultState = defaultState; api.seedState = seedState;
   api.findStudent = findStudent; api.studentRecords = studentRecords; api.counts = counts;

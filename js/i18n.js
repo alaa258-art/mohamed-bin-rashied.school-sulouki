@@ -585,7 +585,29 @@
     'بعد الرد': 'after restore',
     'الرصيد الحالي': 'Current score',
     'التاريخ والمسجّل': 'Date & recorder',
-    'المصمم والمطور': 'Designer & developer'
+    'المصمم والمطور': 'Designer & developer',
+
+    /* الفصول الدراسية والتقارير المقارنة */
+    'الفصل الدراسي': 'Term',
+    'الفصل الدراسي الأول': 'Term 1',
+    'الفصل الدراسي الثاني': 'Term 2',
+    'الفصل الدراسي الثالث': 'Term 3',
+    'الأول': '1',
+    'الثاني': '2',
+    'الثالث': '3',
+    'المخالفات': 'Concerns',
+    'الإيجابيات': 'Positives',
+    'كل الفصول الدراسية': 'All terms',
+    'كامل العام الدراسي': 'Full academic year',
+    'مقارنة الفصول الدراسية': 'Term comparison',
+    'قراءة المقارنة:': 'Comparison insight:',
+    'أقل فصل في رصد المخالفات:': 'Term with the fewest concerns:',
+    'أكثر فصل في رصد المخالفات:': 'Term with the most concerns:',
+    'نسبة المخالفات': 'Concern share',
+    'نسبة من إجمالي المخالفات': 'Share of total concerns',
+    'المؤشر': 'Indicator',
+    'يُستخدم الفصل الدراسي في تقارير المقارنة بين الفصول الثلاثة لتحديد فترات القوة والضعف في رصد المخالفات.': 'The term is used in comparison reports to identify stronger and weaker periods of concern monitoring.',
+    'اختر الفصل الدراسي ليظهر رصده ضمن مقارنة الإيجابيات والمخالفات بين الفصول الثلاثة في التقارير.': 'Select the term so it appears in the report comparison of positives and concerns across the three terms.'
   };
 
   function t(text, lang) {

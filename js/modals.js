@@ -75,6 +75,7 @@
       '<div class="table-wrap"><table><tbody>' +
       '<tr><th>الطالب</th><td>' + esc(st.name) + ' (' + esc(S.classLabel(st.className)) + ')</td></tr>' +
       '<tr><th>التاريخ والوقت</th><td>' + fmt(r.date) + ' — ' + esc(r.time) + '</td></tr>' +
+      '<tr><th>الفصل الدراسي</th><td>' + esc(r.term || S.termForDate(r.date)) + '</td></tr>' +
       '<tr><th>البند</th><td>' + esc(r.itemText) + '</td></tr>' +
       '<tr><th>النقاط</th><td>' + (r.type === 'violation' ? 'خصم ' : 'إضافة ') + r.points + '</td></tr>' +
       '<tr><th>المعلم المسجّل</th><td>' + esc(r.teacher) + '</td></tr>' +
@@ -237,13 +238,41 @@
   d.report = function () {
     const f = S.ui.filters;
     const recs = S.state.records.filter(S.visibleRecord).filter(function (r) {
-      return (f.period === 'all' || S.inDays(r.date, Number(f.period))) && (f.className === 'all' || (S.findStudent(r.studentId) || {}).className === f.className);
+      return (f.period === 'all' || S.inDays(r.date, Number(f.period))) &&
+        (f.term === 'all' || (r.term || S.termForDate(r.date)) === f.term) &&
+        (f.className === 'all' || (S.findStudent(r.studentId) || {}).className === f.className);
     });
     const viol = recs.filter(function (r) { return r.type === 'violation'; });
     const pos = recs.filter(function (r) { return r.type === 'positive'; });
+    const allForCompare = S.state.records.filter(S.visibleRecord).filter(function (r) {
+      return f.className === 'all' || (S.findStudent(r.studentId) || {}).className === f.className;
+    });
+    const termRows = R.terms.map(function (term) {
+      const tr = allForCompare.filter(function (r) { return (r.term || S.termForDate(r.date)) === term; });
+      const tv = tr.filter(function (r) { return r.type === 'violation'; });
+      const tp = tr.filter(function (r) { return r.type === 'positive'; });
+      return {
+        term: term, violations: tv.length, positives: tp.length,
+        deducted: tv.reduce(function (a, r) { return a + Number(r.points || 0); }, 0),
+        added: tp.reduce(function (a, r) { return a + Number(r.points || 0); }, 0)
+      };
+    });
+    const maxV = Math.max.apply(null, termRows.map(function (x) { return x.violations; }).concat([0]));
+    const minV = Math.min.apply(null, termRows.map(function (x) { return x.violations; }).concat([0]));
+    const bestNames = termRows.filter(function (x) { return x.violations === minV; }).map(function (x) { return x.term; }).join(' + ');
+    const worstNames = termRows.filter(function (x) { return x.violations === maxV; }).map(function (x) { return x.term; }).join(' + ');
     S.printWindow(S.printDocWrap(docHead('التقرير السلوكي المجمّع') +
-      '<div class="doc-box"><strong>الفترة:</strong> ' + (f.period === 'all' ? 'كامل العام الدراسي' : 'آخر ' + f.period + ' يوماً') + ' &nbsp;&nbsp; <strong>الصف:</strong> ' + esc(f.className === 'all' ? 'جميع الصفوف' : S.classLabel(f.className)) + '<br>' +
+      '<div class="doc-box"><strong>الفترة:</strong> ' + (f.period === 'all' ? 'كامل العام الدراسي' : 'آخر ' + f.period + ' يوماً') +
+      ' &nbsp;&nbsp; <strong>الفصل الدراسي:</strong> ' + esc(f.term === 'all' || !f.term ? 'كل الفصول الدراسية' : f.term) +
+      ' &nbsp;&nbsp; <strong>الصف:</strong> ' + esc(f.className === 'all' ? 'جميع الصفوف' : S.classLabel(f.className)) + '<br>' +
       '<strong>إجمالي المخالفات:</strong> ' + viol.length + ' &nbsp;&nbsp; <strong>السلوكيات الإيجابية:</strong> ' + pos.length + ' &nbsp;&nbsp; <strong>الدرجات المخصومة:</strong> ' + viol.reduce(function (a, r) { return a + r.points; }, 0) + '</div>' +
+      '<h3>مقارنة الفصول الدراسية (كامل العام الدراسي)</h3>' +
+      '<table style="width:100%;border-collapse:collapse"><thead><tr><th>الفصل الدراسي</th><th>المخالفات</th><th>الدرجات المخصومة</th><th>الإيجابيات</th><th>النقاط المضافة</th></tr></thead><tbody>' +
+      termRows.map(function (x) {
+        return '<tr><td>' + esc(x.term) + '</td><td>' + x.violations + '</td><td>' + x.deducted + '</td><td>' + x.positives + '</td><td>+' + x.added + '</td></tr>';
+      }).join('') + '</tbody></table>' +
+      (allForCompare.length ? '<p><strong>قراءة المقارنة:</strong> أقل فصل في رصد المخالفات: ' + esc(bestNames) + ' (' + minV + ') — أكثر فصل في رصد المخالفات: ' + esc(worstNames) + ' (' + maxV + ').</p>' : '') +
+      '<h3>ملخص حسب الصف</h3>' +
       '<table style="width:100%;border-collapse:collapse"><thead><tr><th>الصف</th><th>المخالفات</th><th>الدرجات المخصومة</th><th>الإيجابيات</th></tr></thead><tbody>' +
       S.state.settings.classes.map(function (c) {
         const vv = viol.filter(function (r) { return (S.findStudent(r.studentId) || {}).className === c; });

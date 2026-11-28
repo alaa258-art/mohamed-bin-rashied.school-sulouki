@@ -148,6 +148,8 @@ window.SULOUKI_REG = (function () {
     }
   ];
 
+  const terms = ['الفصل الدراسي الأول', 'الفصل الدراسي الثاني', 'الفصل الدراسي الثالث'];
+
   const thresholds = {
     positivePoints: 2,
     scaleStart: 100,
@@ -183,6 +185,7 @@ window.SULOUKI_REG = (function () {
     degrees: degrees,
     violations: violations,
     positiveCategories: positiveCategories,
+    terms: terms,
     thresholds: thresholds,
     classes: classes,
     roles: roles,

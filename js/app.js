@@ -265,10 +265,10 @@
   function exportRecords() {
     const rows = S.state.records.filter(S.visibleRecord).map(function (r) {
       const st = S.findStudent(r.studentId) || {};
-      return [S.fmtDate(r.date), r.time, st.name, st.className, r.type === 'violation' ? 'مخالفة' : 'إيجابي',
+      return [S.fmtDate(r.date), r.term || S.termForDate(r.date), r.time, st.name, st.className, r.type === 'violation' ? 'مخالفة' : 'إيجابي',
         r.type === 'violation' ? R.degrees[r.degree].title : '', r.itemText, r.points, r.teacher, r.notified ? 'نعم' : 'لا', r.approved ? 'نعم' : 'لا'];
     });
-    S.download('سجلات_سلوكي_' + S.today() + '.csv', S.toCSV(['التاريخ', 'الوقت', 'الطالب', 'الصف', 'النوع', 'الدرجة', 'البند', 'النقاط', 'المسجل', 'تم الإخطار', 'معتمد'], rows), 'text/csv;charset=utf-8');
+    S.download('سجلات_سلوكي_' + S.today() + '.csv', S.toCSV(['التاريخ', 'الفصل الدراسي', 'الوقت', 'الطالب', 'الصف', 'النوع', 'الدرجة', 'البند', 'النقاط', 'المسجل', 'تم الإخطار', 'معتمد'], rows), 'text/csv;charset=utf-8');
     S.toast('تم تصدير السجلات');
   }
   function exportCases() {
@@ -682,16 +682,18 @@
       if (!st) { S.toast('يرجى اختيار الطالب', 'error'); return; }
       const item = R.violations[deg][itemIdx];
       if (!item) { S.toast('يرجى اختيار بند المخالفة', 'error'); return; }
+      const date = get('date') || S.today();
       const rec = {
         id: S.uid('rec'), studentId: st.id, type: 'violation', degree: deg, itemText: item,
-        points: R.degrees[deg].points, date: get('date') || S.today(), time: get('time') || S.nowTime(),
+        points: R.degrees[deg].points, date: date, term: get('term') || S.termForDate(date),
+        time: get('time') || S.nowTime(),
         teacher: get('teacher') || S.currentUser().name, note: get('note'), notified: false,
         approved: deg <= 2, escalated: false, createdAt: new Date().toISOString()
       };
       S.state.records.push(rec);
       const cse = S.checkEscalation(rec);
       S.recalcBalance(st); S.saveState();
-      S.ui.draft = { degree: String(deg), studentId: st.id, teacher: rec.teacher };
+      S.ui.draft = { degree: String(deg), studentId: st.id, teacher: rec.teacher, term: rec.term, date: rec.date };
       render();
       S.toast('تم تسجيل المخالفة وخصم ' + rec.points + ' درجة' + (cse ? ' — فُتحت حالة دراسة' : ''), 'success');
       return;
@@ -705,14 +707,16 @@
       const st = S.findStudent(get('studentId'));
       if (!st || !item) { S.toast('يرجى اختيار الطالب والسلوك', 'error'); return; }
       const pts = Math.max(1, Number(get('points')) || S.state.settings.positivePoints);
+      const date = get('date') || S.today();
+      const term = get('term') || S.termForDate(date);
       S.state.records.push({
         id: S.uid('rec'), studentId: st.id, type: 'positive', degree: 0, itemText: item,
-        points: pts, date: get('date') || S.today(), time: S.nowTime(),
+        points: pts, date: date, term: term, time: S.nowTime(),
         teacher: get('teacher') || S.currentUser().name, note: get('note'),
         notified: false, approved: true, escalated: false, createdAt: new Date().toISOString()
       });
       S.recalcBalance(st); S.saveState();
-      S.ui.draft = { category: cat, studentId: st.id, teacher: get('teacher') };
+      S.ui.draft = { category: cat, studentId: st.id, teacher: get('teacher'), term: term, date: date };
       render(); S.toast('تمت إضافة ' + pts + ' نقطة إيجابية للطالب', 'success');
       return;
     }

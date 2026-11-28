@@ -1,0 +1,224 @@
+/* ============================================================
+   سلوكي - النوافذ المنبثقة ومستندات الطباعة
+   ============================================================ */
+(function () {
+  'use strict';
+  const S = window.S, R = S.R, esc = S.esc, icon = S.icon, fmt = S.fmtDate;
+  S.modals = S.modals || {};
+  S.docs = S.docs || {};
+  const m = S.modals, d = S.docs;
+
+  const foot = function (extra) {
+    return '<button type="button" class="btn" data-action="close-modal">إغلاق</button>' + (extra || '');
+  };
+  const field = function (label, input) {
+    return '<div><label class="field-label">' + label + '</label>' + input + '</div>';
+  };
+
+  /* ---------- نموذج الطالب ---------- */
+  m.studentForm = function (id) {
+    const st = id ? S.findStudent(id) : null;
+    const body = '<form data-form="student" data-id="' + (id || '') + '">' +
+      '<div class="form-row"><div><label class="field-label">اسم الطالب</label><input name="name" required value="' + esc(st ? st.name : '') + '"></div>' +
+      field('الرقم المدرسي', '<input name="studentNo" value="' + esc(st ? st.studentNo : 'MBR-' + (1001 + S.state.students.length)) + '">') + '</div>' +
+      '<div class="form-row"><div><label class="field-label">الصف</label><select name="className">' +
+      S.options(S.state.settings.classes, st ? st.className : S.state.settings.classes[0]) + '</select></div>' +
+      field('رقم هاتف ولي الأمر', '<input name="parentPhone" type="tel" value="' + esc(st ? st.parentPhone : '') + '" placeholder="+9715XXXXXXXX">') + '</div>' +
+      '<div class="form-row one">' + field('اسم ولي الأمر', '<input name="parentName" value="' + esc(st ? st.parentName : '') + '">') + '</div>' +
+      '<div class="form-actions"><button class="btn btn-primary" type="submit">' + icon('check') + ' حفظ بيانات الطالب</button></div></form>';
+    S.openModal(st ? 'تعديل بيانات الطالب' : 'إضافة طالب جديد', body, foot());
+  };
+
+  /* ---------- إنشاء إشعار ---------- */
+  m.composeNotification = function (studentId, recordId) {
+    const rec = recordId ? S.state.records.find(function (r) { return r.id === recordId; }) : null;
+    const sid = studentId || (rec ? rec.studentId : (S.state.students[0] || {}).id);
+    const students = S.state.students.map(function (s) { return { id: s.id, label: s.name + ' - ' + s.className }; });
+    const body = '<div class="inline-note">سيتم إرسال الإشعار لولي الأمر عبر القناة المختارة. يمكنك تعديل النص قبل الإرسال.</div>' +
+      '<form data-form="message"><input type="hidden" name="recordId" value="' + esc(recordId || '') + '"><div class="form-row">' +
+      field('الطالب', '<select name="studentId">' + S.options(students, sid, 'id', 'label') + '</select>') +
+      field('قناة الإرسال', '<select name="channel">' + S.options(['واتساب', 'رسالة نصية SMS', 'إشعار داخل التطبيق']) + '</select>') + '</div>' +
+      '<div class="form-row one">' + field('نص الرسالة', '<textarea name="message" style="min-height:170px">' + esc(rec ? S.messageFor(rec) : S.fillTemplate(S.state.settings.whatsapp, { type: 'مخالفة سلوكية', student: 'اسم الطالب', class: 'الصف', date: fmt(S.today()), item: 'بند المخالفة', action: 'الإجراء', balance: 'الرصيد' })) + '</textarea>') + '</div>' +
+      '<div class="form-actions"><button class="btn btn-success" type="submit">' + icon('phone') + ' حفظ وإرسال</button></div></form>';
+    S.openModal('إشعار ولي الأمر', body, foot());
+  };
+
+  /* ---------- تفاصيل سجل ---------- */
+  m.recordDetail = function (id) {
+    const r = S.state.records.find(function (x) { return x.id === id; });
+    if (!r) return;
+    const st = S.findStudent(r.studentId) || {};
+    const dg = R.degrees[r.degree];
+    const body = '<div class="inline-note ' + (r.type === 'violation' ? 'warn' : '') + '"><strong>' + esc(r.type === 'violation' ? dg.title + ' — ' + dg.action : 'سلوك إيجابي متميز') + '</strong></div>' +
+      '<div class="table-wrap"><table><tbody>' +
+      '<tr><th>الطالب</th><td>' + esc(st.name) + ' (' + esc(st.className) + ')</td></tr>' +
+      '<tr><th>التاريخ والوقت</th><td>' + fmt(r.date) + ' — ' + esc(r.time) + '</td></tr>' +
+      '<tr><th>البند</th><td>' + esc(r.itemText) + '</td></tr>' +
+      '<tr><th>النقاط</th><td>' + (r.type === 'violation' ? 'خصم ' : 'إضافة ') + r.points + '</td></tr>' +
+      '<tr><th>المعلم المسجّل</th><td>' + esc(r.teacher) + '</td></tr>' +
+      '<tr><th>ملاحظات</th><td>' + esc(r.note || '—') + '</td></tr>' +
+      '<tr><th>حالة الإخطار</th><td>' + (r.notified ? 'تم إخطار ولي الأمر' : 'لم يتم الإخطار') + '</td></tr>' +
+      '<tr><th>حالة الاعتماد</th><td>' + (r.degree >= 3 ? (r.approved ? 'معتمد من المدير' : 'بانتظار اعتماد المدير') : 'لا يتطلب اعتماداً') + '</td></tr>' +
+      '<tr><th>التصعيد</th><td>' + (r.escalated ? 'تم فتح ملف دراسة حالة' : 'لا يوجد تصعيد') + '</td></tr>' +
+      '</tbody></table></div>' +
+      '<div class="form-actions" style="margin-top:14px"><button class="btn btn-success" data-action="compose-notification" data-id="' + r.id + '" data-record="1">' + icon('bell', 13) + ' إشعار ولي الأمر</button>' +
+      (S.ui.role === 'principal' && r.degree >= 3 && !r.approved ? '<button class="btn btn-primary" data-action="approve-record" data-id="' + r.id + '">اعتماد العقوبة</button>' : '') + '</div>';
+    S.openModal('تفاصيل السجل', body, foot());
+  };
+
+  /* ---------- ملف الطالب ---------- */
+  m.studentFile = function (id) {
+    const st = S.findStudent(id);
+    if (!st) return;
+    const c = S.counts(st.id);
+    const rs = S.studentRecords(st.id);
+    const cs = S.state.cases.filter(function (x) { return x.studentId === st.id; });
+    const body = '<div class="student-hero"><div class="av">' + esc(S.initials(st.name)) + '</div><div><h1>' + esc(st.name) + '</h1><p>' + esc(st.className) + ' — ' + esc(st.studentNo) + '</p></div><div class="score"><b>' + st.balance + '</b><small>من 100</small></div></div>' +
+      '<div class="grid grid-3" style="margin-top:14px">' +
+      '<div class="stat"><div class="stat-ico">' + icon('alert') + '</div><div><div class="stat-val">' + c.violations + '</div><div class="stat-label">مخالفات</div></div></div>' +
+      '<div class="stat success"><div class="stat-ico">' + icon('star') + '</div><div><div class="stat-val">+' + c.points + '</div><div class="stat-label">نقاط إيجابية</div></div></div>' +
+      '<div class="stat warn"><div class="stat-ico">' + icon('file') + '</div><div><div class="stat-val">' + cs.length + '</div><div class="stat-label">حالات دراسة</div></div></div></div>' +
+      '<h4 style="color:var(--brand);margin:18px 0 8px">السجل الزمني</h4><div class="timeline">' +
+      (rs.map(function (r) {
+        return '<div class="tl-item ' + r.type + '"><div class="tl-head">' + esc(r.type === 'violation' ? R.degrees[r.degree].title : 'سلوك إيجابي') +
+          ' <span class="badge ' + (r.type === 'violation' ? 'g' + r.degree : 'ok') + '">' + (r.type === 'violation' ? '-' : '+') + r.points + '</span></div>' +
+          '<div class="tl-sub">' + fmt(r.date) + ' — ' + esc(r.teacher) + '</div><div class="tl-text">' + esc(r.itemText) + '</div></div>';
+      }).join('') || '<div class="empty">لا توجد أحداث</div>') + '</div>' +
+      (cs.length ? '<h4 style="color:var(--brand);margin:10px 0 8px">حالات دراسة الحالة</h4>' + cs.map(function (x) {
+        return '<div class="alert-item warning"><div class="meta"><strong>' + esc(x.reason) + '</strong><small>' + fmt(x.openedAt) + ' — ' + esc(x.status) + '</small></div></div>';
+      }).join('') : '');
+    S.openModal('الملف السلوكي للطالب', body,
+      foot('<button class="btn" data-action="issue-warning" data-id="' + st.id + '">إنذار</button>' +
+        '<button class="btn btn-gold" data-action="issue-certificate" data-id="' + st.id + '">شهادة تقدير</button>' +
+        '<button class="btn btn-primary" data-action="print-student-file" data-id="' + st.id + '">طباعة الملف</button>'), true);
+  };
+
+  /* ---------- حسم حالة ---------- */
+  m.resolveCase = function (id) {
+    const c = S.state.cases.find(function (x) { return x.id === id; });
+    if (!c) return;
+    const st = S.findStudent(c.studentId) || {};
+    const body = '<div class="inline-note warn"><strong>' + esc(st.name) + ':</strong> ' + esc(c.reason) + '</div>' +
+      '<form data-form="case" data-id="' + id + '">' +
+      '<div class="form-row one"><label class="field-label">قرار المرشد / الإدارة</label><input name="decision" required placeholder="مثال: خطة متابعة أسبوعية لمدة شهر"></div>' +
+      '<div class="form-row one"><label class="field-label">ملاحظات ختامية</label><textarea name="notes">' + esc(c.notes || '') + '</textarea></div>' +
+      '<div class="form-row one"><label class="field-label">حالة الحالة</label><select name="status">' +
+      S.options(['تم الحسم', 'محالة للإدارة', 'مستمرة تحت المتابعة'], c.status === 'مفتوحة' ? 'تم الحسم' : c.status) + '</select></div>' +
+      '<div class="form-actions"><button class="btn btn-primary" type="submit">' + icon('check') + ' حفظ القرار</button></div></form>';
+    S.openModal('حسم حالة دراسة', body, foot());
+  };
+
+  /* ---------- استعادة نسخة ---------- */
+  m.importForm = function () {
+    const body = '<div class="inline-note warn">سيتم استبدال البيانات الحالية بالكامل بالملف الذي تختاره. تأكد من أخذ نسخة احتياطية أولاً.</div>' +
+      '<form data-form="import"><div class="form-row one"><label class="field-label">ملف النسخة الاحتياطية (JSON)</label><input type="file" name="file" accept="application/json,.json" required></div>' +
+      '<div class="form-actions"><button class="btn btn-primary" type="submit">' + icon('upload') + ' استعادة البيانات</button></div></form>';
+    S.openModal('استعادة نسخة احتياطية', body, foot());
+  };
+
+  m.confirmDelete = function (id) {
+    const st = S.findStudent(id);
+    if (!st) return;
+    S.openModal('تأكيد الحذف', '<p>سيتم حذف الطالب <strong>' + esc(st.name) + '</strong> وجميع سجلاته وإشعاراته. لا يمكن التراجع عن هذا الإجراء.</p>',
+      '<button type="button" class="btn" data-action="close-modal">إلغاء</button><button type="button" class="btn btn-danger" data-action="confirm-delete-student" data-id="' + id + '">حذف نهائي</button>');
+  };
+  m.confirmReset = function () {
+    S.openModal('تأكيد إعادة الضبط', '<p>سيتم مسح جميع البيانات الحالية وإعادة البيانات التجريبية. يرجى أخذ نسخة احتياطية قبل المتابعة.</p>',
+      '<button type="button" class="btn" data-action="close-modal">إلغاء</button><button type="button" class="btn btn-danger" data-action="confirm-reset">إعادة الضبط</button>');
+  };
+
+  /* ---------- مستندات الطباعة ---------- */
+  const docHead = function (title) {
+    return '<div class="doc-head"><div><strong style="color:#0b3d66;font-size:16px">مدرسة محمد بن راشد</strong><br><small>الحلقة الثانية والثالثة - بنين</small></div>' +
+      '<div class="doc-logo">س</div><div style="text-align:left"><small>العام الدراسي</small><br><strong>' + esc(S.state.settings.year) + '</strong></div></div>' +
+      '<h1>' + esc(title) + '</h1>';
+  };
+  const signRow = function () {
+    return '<div class="sign"><div>المرشد الأكاديمي<br><strong>' + esc(S.state.settings.counselor) + '</strong><br><br>التوقيع: …………………</div>' +
+      '<div>مدير المدرسة<br><strong>' + esc(S.state.settings.principal) + '</strong><br><br>التوقيع: …………………</div></div>';
+  };
+
+  d.warning = function (id) {
+    const st = S.findStudent(id); if (!st) return;
+    const last = S.studentRecords(st.id).filter(function (r) { return r.type === 'violation'; })[0];
+    S.printWindow(S.printDocWrap(docHead('إنذار سلوكي') +
+      '<div class="doc-box"><strong>الطالب:</strong> ' + esc(st.name) + ' &nbsp;&nbsp; <strong>الصف:</strong> ' + esc(st.className) + ' &nbsp;&nbsp; <strong>الرقم المدرسي:</strong> ' + esc(st.studentNo) + '<br>' +
+      '<strong>الرصيد السلوكي الحالي:</strong> ' + st.balance + ' من 100<br>' +
+      '<strong>سبب الإنذار:</strong> ' + esc(last ? last.itemText : 'انخفاض الرصيد السلوكي') + '<br>' +
+      '<strong>الإجراء:</strong> ' + esc(last && R.degrees[last.degree] ? R.degrees[last.degree].action : 'متابعة تربوية') + '<br>' +
+      '<strong>التاريخ:</strong> ' + fmt(S.today()) + '</div>' +
+      '<p>نأمل من ولي الأمر التعاون مع المدرسة لمتابعة سلوك ابنه، والعمل على تصحيحه خلال الفترة القادمة، مع إبداء أي ملاحظات للمرشد الأكاديمي.</p>' + signRow()));
+  };
+
+  d.certificate = function (id) {
+    const st = S.findStudent(id); if (!st) return;
+    const c = S.counts(st.id);
+    S.printWindow(S.printDocWrap(docHead('شهادة تقدير للسلوك المتميز') +
+      '<div style="text-align:center;font-size:18px;margin:26px 0">يشهد المرشد الأكاديمي في مدرسة محمد بن راشد بأن</div>' +
+      '<div style="text-align:center;font-size:26px;color:#0b3d66;font-weight:800;margin:16px">' + esc(st.name) + '</div>' +
+      '<div style="text-align:center;font-size:16px">من صف ' + esc(st.className) + ' قد حصل على هذه الشهادة تقديراً لسلوكه المتميز والتزامه بقيم المدرسة، حيث بلغ رصيده السلوكي <strong>' + st.balance + ' من 100</strong>، وله <strong>' + c.points + '</strong> نقطة سلوك إيجابي.</div>' +
+      '<p style="margin-top:26px;text-align:center">مع التمنيات بالتوفيق والاستمرار في ممارسة السلوك الإيجابي.</p>' + signRow()));
+  };
+
+  d.studentFile = function (id) {
+    const st = S.findStudent(id); if (!st) return;
+    const rs = S.studentRecords(st.id);
+    S.printWindow(S.printDocWrap(docHead('الملف السلوكي للطالب') +
+      '<div class="doc-box"><strong>الطالب:</strong> ' + esc(st.name) + ' &nbsp;&nbsp; <strong>الصف:</strong> ' + esc(st.className) + ' &nbsp;&nbsp; <strong>الرقم:</strong> ' + esc(st.studentNo) + '<br>' +
+      '<strong>ولي الأمر:</strong> ' + esc(st.parentName) + ' &nbsp;&nbsp; <strong>الهاتف:</strong> ' + esc(st.parentPhone) + '<br><strong>الرصيد الحالي:</strong> ' + st.balance + ' / 100</div>' +
+      '<table style="width:100%;border-collapse:collapse"><thead><tr><th>التاريخ</th><th>النوع</th><th>الدرجة</th><th>البند</th><th>النقاط</th><th>المعلم</th></tr></thead><tbody>' +
+      rs.map(function (r) {
+        return '<tr><td>' + fmt(r.date) + '</td><td>' + (r.type === 'violation' ? 'مخالفة' : 'إيجابي') + '</td><td>' + (r.type === 'violation' ? esc(R.degrees[r.degree].title) : '—') + '</td><td>' + esc(r.itemText) + '</td><td>' + (r.type === 'violation' ? '-' : '+') + r.points + '</td><td>' + esc(r.teacher) + '</td></tr>';
+      }).join('') + '</tbody></table>' + signRow()));
+  };
+
+  d.report = function () {
+    const f = S.ui.filters;
+    const recs = S.state.records.filter(S.visibleRecord).filter(function (r) {
+      return (f.period === 'all' || S.inDays(r.date, Number(f.period))) && (f.className === 'all' || (S.findStudent(r.studentId) || {}).className === f.className);
+    });
+    const viol = recs.filter(function (r) { return r.type === 'violation'; });
+    const pos = recs.filter(function (r) { return r.type === 'positive'; });
+    S.printWindow(S.printDocWrap(docHead('التقرير السلوكي المجمّع') +
+      '<div class="doc-box"><strong>الفترة:</strong> ' + (f.period === 'all' ? 'كامل العام الدراسي' : 'آخر ' + f.period + ' يوماً') + ' &nbsp;&nbsp; <strong>الصف:</strong> ' + esc(f.className === 'all' ? 'جميع الصفوف' : f.className) + '<br>' +
+      '<strong>إجمالي المخالفات:</strong> ' + viol.length + ' &nbsp;&nbsp; <strong>السلوكيات الإيجابية:</strong> ' + pos.length + ' &nbsp;&nbsp; <strong>الدرجات المخصومة:</strong> ' + viol.reduce(function (a, r) { return a + r.points; }, 0) + '</div>' +
+      '<table style="width:100%;border-collapse:collapse"><thead><tr><th>الصف</th><th>المخالفات</th><th>الدرجات المخصومة</th><th>الإيجابيات</th></tr></thead><tbody>' +
+      S.state.settings.classes.map(function (c) {
+        const vv = viol.filter(function (r) { return (S.findStudent(r.studentId) || {}).className === c; });
+        const pp = pos.filter(function (r) { return (S.findStudent(r.studentId) || {}).className === c; });
+        if (!vv.length && !pp.length) return '';
+        return '<tr><td>' + esc(c) + '</td><td>' + vv.length + '</td><td>' + vv.reduce(function (a, r) { return a + r.points; }, 0) + '</td><td>' + pp.length + '</td></tr>';
+      }).join('') + '</tbody></table>' + signRow()));
+  };
+
+  d.leaderboard = function () {
+    const list = S.scopedStudents().slice().sort(function (a, b) { return (b.balance || 0) - (a.balance || 0); }).slice(0, 20);
+    S.printWindow(S.printDocWrap(docHead('لوحة الشرف - السلوك المتميز') +
+      '<table style="width:100%;border-collapse:collapse"><thead><tr><th>الترتيب</th><th>الطالب</th><th>الصف</th><th>الرصيد</th><th>النقاط الإيجابية</th></tr></thead><tbody>' +
+      list.map(function (s, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(s.name) + '</td><td>' + esc(s.className) + '</td><td>' + s.balance + '</td><td>+' + S.counts(s.id).points + '</td></tr>'; }).join('') +
+      '</tbody></table>' + signRow()));
+  };
+
+  d.regulation = function () {
+    let body = docHead('لائحة إدارة سلوك الطلبة');
+    [1, 2, 3, 4].forEach(function (k) {
+      body += '<h3 style="color:' + R.degrees[k].color + '">' + esc(R.degrees[k].title) + ' — ' + esc(R.degrees[k].action) + ' (خصم ' + R.degrees[k].points + ')</h3><ol>' +
+        R.violations[k].map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>';
+    });
+    body += '<h3 style="color:#1f9d6b">معايير السلوك المتميز</h3>' + R.positiveCategories.map(function (c) {
+      return '<h4>' + esc(c.title) + '</h4><ol>' + c.items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>';
+    }).join('');
+    body += '<h3>قواعد التصعيد</h3><p>10 درجات من مخالفات الدرجة الأولى أو 20 درجة من الدرجة الثانية تؤدي إلى فتح ملف دراسة حالة. الدرجة الثالثة والرابعة تحال للمدير والمرشد وتطبيق الإجراءات الواردة بالمادة 8.</p>' + signRow();
+    S.printWindow(S.printDocWrap(body));
+  };
+
+  d.parentReport = function (id) {
+    const st = S.findStudent(id); if (!st) return;
+    const week = S.studentRecords(st.id).filter(function (r) { return S.inDays(r.date, 7); });
+    S.printWindow(S.printDocWrap(docHead('تقرير أسبوعي للسلوك') +
+      '<div class="doc-box"><strong>الطالب:</strong> ' + esc(st.name) + ' &nbsp;&nbsp; <strong>الصف:</strong> ' + esc(st.className) + '<br><strong>الرصيد:</strong> ' + st.balance + ' / 100 &nbsp;&nbsp; <strong>تاريخ التقرير:</strong> ' + fmt(S.today()) + '</div>' +
+      '<table style="width:100%;border-collapse:collapse"><thead><tr><th>التاريخ</th><th>الحدث</th><th>النقاط</th></tr></thead><tbody>' +
+      week.map(function (r) { return '<tr><td>' + fmt(r.date) + '</td><td>' + esc(r.itemText) + '</td><td>' + (r.type === 'violation' ? '-' : '+') + r.points + '</td></tr>'; }).join('') +
+      '</tbody></table><p>لأي استفسار، يرجى التواصل مع الأستاذ أحمد المغاوري (المرشد الأكاديمي).</p>'));
+  };
+})();

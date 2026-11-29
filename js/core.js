@@ -6,6 +6,8 @@ window.S = (function () {
   const R = window.SULOUKI_REG;
   const api = {};
   const KEY = 'sulouki_state_v1';
+  const PREV_KEY = 'sulouki_state_v1_prev';
+  const META_KEY = 'sulouki_state_v1_meta';
 
   /* ---------- أدوات ---------- */
   const $ = function (s, r) { return (r || document).querySelector(s); };
@@ -83,6 +85,7 @@ window.S = (function () {
   const defaultState = function () {
     return {
       version: 2,
+      updatedAt: null,
       lang: 'ar',
       dark: false,
       settings: {
@@ -109,47 +112,100 @@ window.S = (function () {
 
   const migrate = function (s) {
     const d = defaultState();
-    if (!s || Number(s.version) !== 2) return d; // إزالة بيانات تجريبية نهائياً
-    s.settings = Object.assign({}, d.settings, s.settings || {});
-    s.settings.classes = d.settings.classes;
-    s.users = Array.isArray(s.users) && s.users.length ? s.users : d.users;
-    s.students = Array.isArray(s.students) && s.students.length ? s.students : d.students;
-    s.records = Array.isArray(s.records) ? s.records : [];
-    s.notifications = Array.isArray(s.notifications) ? s.notifications : [];
-    s.cases = Array.isArray(s.cases) ? s.cases : [];
-    s.decisionLog = Array.isArray(s.decisionLog) ? s.decisionLog : [];
-    s.lang = s.lang === 'en' ? 'en' : 'ar';
-    s.dark = !!s.dark;
-    s.users.forEach(function (u) {
+    if (!s || typeof s !== 'object' || Array.isArray(s)) return d;
+    /* لا تُرمى السجلات أبداً بسبب رقم الإصدار: نُحدّث البنية ونحتفظ بالبيانات */
+    const out = Object.assign({}, d, s);
+    out.version = 2;
+    const srcSettings = s.settings || {};
+    out.settings = Object.assign({}, d.settings, srcSettings);
+    out.settings.classes = Array.isArray(srcSettings.classes) && srcSettings.classes.length ? srcSettings.classes : d.settings.classes;
+    out.users = Array.isArray(s.users) && s.users.length ? s.users : d.users;
+    out.students = Array.isArray(s.students) && s.students.length ? s.students : d.students;
+    out.records = Array.isArray(s.records) ? s.records : [];
+    out.notifications = Array.isArray(s.notifications) ? s.notifications : [];
+    out.cases = Array.isArray(s.cases) ? s.cases : [];
+    out.decisionLog = Array.isArray(s.decisionLog) ? s.decisionLog : [];
+    out.lang = out.lang === 'en' ? 'en' : 'ar';
+    out.dark = !!out.dark;
+    out.updatedAt = s.updatedAt || null;
+    out.users.forEach(function (u) {
       if (!u.password) u.password = 'alaa1234';
       if (!u.scope) u.scope = 'all';
       if (!u.className) u.className = 'all';
     });
-    s.records.forEach(function (r) {
-      if (!isFinite(Number(r.points))) r.points = r.type === 'positive' ? (s.settings.positivePoints || 2) : (R.degrees[r.degree] ? R.degrees[r.degree].points : 0);
+    out.records.forEach(function (r) {
+      if (!isFinite(Number(r.points))) r.points = r.type === 'positive' ? (out.settings.positivePoints || 2) : (R.degrees[r.degree] ? R.degrees[r.degree].points : 0);
       if (R.terms.indexOf(r.term) < 0) r.term = termForDate(r.date);
     });
-    return s;
+    return out;
   };
 
+  let ready = false;
+  let loadIssue = null;
   const loadState = function () {
+    let raw = null;
     try {
-      const raw = localStorage.getItem(KEY);
+      raw = localStorage.getItem(KEY);
       if (raw) return migrate(JSON.parse(raw));
-    } catch (e) { /* استخدم البيانات المبدئية */ }
+    } catch (e) {
+      loadIssue = 'تعذرت قراءة البيانات المحلية. تم الاحتفاظ بنسخة من الملف التالف، لا تغلق الصفحة قبل استعادتها.';
+      try { if (raw) localStorage.setItem('sulouki_state_v1_corrupt_' + Date.now(), raw); } catch (e2) { /* تجاهل */ }
+    }
     return seedState();
   };
   let state = loadState();
 
   const saveState = function () {
-    try { localStorage.setItem(KEY, JSON.stringify(state)); }
-    catch (e) { api.toast('تعذر حفظ البيانات في المتصفح', 'error'); }
+    try {
+      state.updatedAt = new Date().toISOString();
+      const str = JSON.stringify(state);
+      /* احتفظ بالحالة السابقة قبل كل تعديل حتى يمكن التراجع عن الحذف أو إعادة الضبط */
+      if (ready) {
+        const old = localStorage.getItem(KEY);
+        if (old && old !== str) {
+          try { localStorage.setItem(PREV_KEY, JSON.stringify({ savedAt: Date.now(), raw: old })); } catch (e2) { /* تجاهل */ }
+        }
+      }
+      localStorage.setItem(KEY, str);
+      localStorage.setItem(META_KEY, JSON.stringify({ savedAt: state.updatedAt, records: state.records.length, origin: location.origin }));
+    } catch (e) {
+      try { if (api.toast) api.toast('تعذر حفظ البيانات في المتصفح', 'error'); } catch (e2) { /* تجاهل */ }
+    }
   };
   const setState = function (s) {
     state = s;
     api.state = s;
     recalcAll();
     saveState();
+  };
+  const storageInfo = function () {
+    let meta = null, prev = null;
+    try { meta = JSON.parse(localStorage.getItem(META_KEY) || 'null'); } catch (e) { /* تجاهل */ }
+    try {
+      const w = JSON.parse(localStorage.getItem(PREV_KEY) || 'null');
+      if (w && w.raw) {
+        const p = JSON.parse(w.raw);
+        prev = { savedAt: w.savedAt, records: Array.isArray(p.records) ? p.records.length : 0, version: p.version || null };
+      }
+    } catch (e) { /* تجاهل */ }
+    return {
+      origin: location.origin,
+      savedAt: (meta && meta.savedAt) || state.updatedAt || null,
+      records: state.records.length,
+      prev: prev,
+      loadIssue: loadIssue
+    };
+  };
+  const recoverPrevious = function () {
+    try {
+      const w = JSON.parse(localStorage.getItem(PREV_KEY) || 'null');
+      if (!w || !w.raw) return { ok: false, msg: 'لا توجد نسخة سابقة متاحة' };
+      const prev = migrate(JSON.parse(w.raw));
+      setState(prev);
+      return { ok: true, records: prev.records.length, savedAt: w.savedAt };
+    } catch (e) {
+      return { ok: false, msg: 'تعذرت قراءة النسخة السابقة' };
+    }
   };
 
   /* ---------- منطق الأعمال ---------- */
@@ -551,7 +607,7 @@ window.S = (function () {
   api.R = R; api.$ = $; api.$$ = $$; api.uid = uid; api.esc = esc;
   api.today = today; api.nowTime = nowTime; api.fmtDate = fmtDate; api.shiftDate = shiftDate; api.termForDate = termForDate;
   api.initials = initials; api.inDays = inDays; api.icon = icon;
-  api.state = state; api.saveState = saveState; api.setState = setState; api.defaultState = defaultState; api.seedState = seedState;
+  api.state = state; api.saveState = saveState; api.setState = setState; api.migrate = migrate; api.defaultState = defaultState; api.seedState = seedState;
   api.findStudent = findStudent; api.studentRecords = studentRecords; api.counts = counts;
   api.recalcBalance = recalcBalance; api.recalcAll = recalcAll; api.projectedBalanceWithout = projectedBalanceWithout; api.cumulative = cumulative;
   api.checkEscalation = checkEscalation; api.fillTemplate = fillTemplate; api.messageFor = messageFor;
@@ -561,6 +617,7 @@ window.S = (function () {
   api.isOfficialEmail = isOfficialEmail; api.findUserByIdentifier = findUserByIdentifier;
   api.authenticate = authenticate; api.registerTeacher = registerTeacher; api.changePassword = changePassword;
   api.applyImported = applyImported; api.REAL = REAL;
+  api.storageInfo = storageInfo; api.recoverPrevious = recoverPrevious;
   api.balanceClass = balanceClass; api.balanceBadge = balanceBadge;
   api.options = options; api.barsHTML = barsHTML; api.charts = charts; api.toast = toast;
   api.openModal = openModal; api.closeModal = closeModal; api.rerenderModal = rerenderModal; api.download = download; api.toCSV = toCSV;
@@ -568,5 +625,6 @@ window.S = (function () {
 
   recalcAll();
   saveState();
+  ready = true;
   return api;
 })();

@@ -182,6 +182,15 @@
     S.openModal('تأكيد إعادة الضبط', '<p>سيتم مسح جميع البيانات والإشعارات الحالية والعودة إلى <strong>البيانات الرسمية</strong> المستخرجة من ملفات المدرسة (الطلاب، الصفوف، الهيئة الإدارية والتعليمية). يرجى أخذ نسخة احتياطية قبل المتابعة.</p>',
       '<button type="button" class="btn" data-action="close-modal">إلغاء</button><button type="button" class="btn btn-danger" data-action="confirm-reset">إعادة الضبط</button>');
   };
+  m.confirmRecover = function () {
+    const info = S.storageInfo();
+    if (!info.prev) { S.toast('لا توجد نسخة سابقة متاحة', 'error'); return; }
+    const when = info.prev.savedAt ? new Date(info.prev.savedAt).toLocaleString('ar-AE') : '—';
+    S.openModal('تأكيد استعادة النسخة السابقة',
+      '<p>تحتوي النسخة المحفوظة تلقائياً في هذا المتصفح على <strong>' + info.prev.records + ' سجل</strong>، وتاريخها <strong>' + esc(when) + '</strong>.</p>' +
+      '<div class="inline-note warn">ستُستبدل البيانات الحالية بالكامل. صدّر نسخة احتياطية أولاً إذا لم تكن متأكداً.</div>',
+      '<button type="button" class="btn" data-action="close-modal">إلغاء</button><button type="button" class="btn btn-primary" data-action="confirm-recover">استعادة النسخة السابقة</button>');
+  };
 
   /* ---------- مستندات الطباعة ---------- */
   const docHead = function (title) {

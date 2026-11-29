@@ -487,6 +487,15 @@
     if (a === 'export-json') { exportJSON(); return; }
     if (a === 'import-json') { S.modals.importForm(); return; }
     if (a === 'reset-data') { S.modals.confirmReset(); return; }
+    if (a === 'recover-previous') { S.modals.confirmRecover(); return; }
+    if (a === 'confirm-recover') {
+      const res = S.recoverPrevious();
+      S.closeModal();
+      if (!res.ok) { S.toast(res.msg, 'error'); return; }
+      S.ui.view = 'settings'; render();
+      S.toast('تمت استعادة ' + res.records + ' سجل من النسخة السابقة', 'success');
+      return;
+    }
     if (a === 'confirm-reset') {
       const fresh = S.seedState();
       fresh.lang = S.ui.lang; fresh.dark = S.ui.dark;
@@ -783,8 +792,9 @@
         try {
           const obj = JSON.parse(reader.result);
           if (!obj.students || !obj.records) throw new Error('ملف غير صالح');
-          obj.settings = Object.assign(S.defaultState().settings, obj.settings || {});
-          S.setState(obj); S.closeModal(); S.ui.view = 'dashboard'; render();
+          const normalized = typeof S.migrate === 'function' ? S.migrate(obj) : obj;
+          normalized.settings = Object.assign(S.defaultState().settings, normalized.settings || {});
+          S.setState(normalized); S.closeModal(); S.ui.view = 'dashboard'; render();
           S.toast('تمت استعادة النسخة الاحتياطية', 'success');
         } catch (err) { S.toast('تعذرت قراءة الملف: ' + err.message, 'error'); }
       };
@@ -870,4 +880,14 @@
   /* ---------- التهيئة ---------- */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', renderLogin);
   else renderLogin();
+
+  /* تنبيه مبكر إذا فقدت السجلات أو تعذرت قراءة التخزين */
+  setTimeout(function () {
+    if (typeof S.storageInfo !== 'function') return;
+    const info = S.storageInfo();
+    if (info.loadIssue) S.toast(info.loadIssue, 'error');
+    else if (!info.records && info.prev && info.prev.records) {
+      S.toast('لا توجد سجلات حالياً، لكن نسخة سابقة تحتوي على ' + info.prev.records + ' سجل — يمكن استعادتها من الإعدادات', 'error');
+    }
+  }, 900);
 })();

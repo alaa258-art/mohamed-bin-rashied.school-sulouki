@@ -35,6 +35,12 @@
     const name = u ? u.name : '—';
     return S.options([name], name);
   };
+  const canEditStudents = function () {
+    const u = S.currentUser();
+    if (!u) return false;
+    const email = String(u.email || u.loginEmail || '').toLowerCase();
+    return !!u.isDeveloper || email === 'alaa.amoud@moe.sch.ae';
+  };
   const draftVal = function (key, def) {
     const x = S.ui.draft[key];
     return x == null || x === '' ? (def == null ? '' : def) : x;
@@ -134,7 +140,7 @@
       return nameOk && classOk;
     });
     return head('إدارة الطلاب', 'ملفات سلوكية لكل طالب — ' + esc(S.state.settings.school),
-      '<button class="btn btn-primary" data-action="add-student">' + icon('plus') + ' إضافة طالب</button>' +
+      (canEditStudents() ? '<button class="btn btn-primary" data-action="add-student">' + icon('plus') + ' إضافة طالب</button>' : '') +
       '<button class="btn" data-action="export-students">' + icon('download') + ' تصدير CSV</button>' +
       '<button class="btn" data-action="export-excel">' + icon('download') + ' تصدير Excel</button>' +
       '<button class="btn" data-action="export-pdf">' + icon('print') + ' تصدير PDF</button>' +
@@ -152,9 +158,9 @@
           '<td>' + esc(s.parentName) + '<span class="sub">' + esc(s.parentPhone || '—') + '</span></td>' +
           '<td class="no-print"><button class="btn btn-sm" data-action="view-file" data-id="' + s.id + '">الملف</button> ' +
           '<button class="btn btn-sm" data-action="compose-notification" data-id="' + s.id + '">إشعار</button> ' +
-          (S.ui.role === 'principal' ? '<button class="btn btn-sm" data-action="edit-parent-phone" data-id="' + s.id + '">هاتف ولي الأمر</button> ' : '') +
+          (canEditStudents() ? '<button class="btn btn-sm" data-action="edit-parent-phone" data-id="' + s.id + '">هاتف ولي الأمر</button> ' +
           '<button class="btn btn-sm" data-action="edit-student" data-id="' + s.id + '">' + icon('edit', 13) + '</button> ' +
-          '<button class="btn btn-sm btn-danger" data-action="delete-student" data-id="' + s.id + '">' + icon('trash', 13) + '</button></td></tr>';
+          '<button class="btn btn-sm btn-danger" data-action="delete-student" data-id="' + s.id + '">' + icon('trash', 13) + '</button>' : '') + '</td></tr>';
       }).join('') || '<tr><td colspan="8" class="empty"><span class="big">⌕</span>لا يوجد طلاب مطابقون</td></tr>') + '</tbody></table></div></div>';
   };
 

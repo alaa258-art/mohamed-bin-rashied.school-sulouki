@@ -47,6 +47,7 @@
   v.settings = function () {
     const s = S.state.settings;
     const info = typeof S.storageInfo === 'function' ? S.storageInfo() : { origin: '—', records: S.state.records.length, prev: null, loadIssue: null };
+    const cloud = (S.cloud && S.cloud.enabled && S.cloud.status) ? S.cloud.status() : null;
     const storageInfoHTML = function () {
       const fmtTime = function (v) { return v ? new Date(v).toLocaleString('ar-AE') : '—'; };
       return '<div class="storage-status">' +
@@ -54,7 +55,12 @@
         '<div><span>السجلات الحالية</span><strong>' + info.records + '</strong></div>' +
         '<div><span>العنوان الحالي</span><strong dir="ltr">' + esc(info.origin || 'محلي') + '</strong></div>' +
         '<div><span>نسخة سابقة</span><strong>' + (info.prev ? esc(fmtTime(info.prev.savedAt)) + ' — ' + info.prev.records + ' سجل' : 'غير متوفرة') + '</strong></div>' +
-        '</div>' + (info.loadIssue ? '<div class="inline-note warn">' + esc(info.loadIssue) + '</div>' : '');
+        (cloud ? '<div><span>المزامنة السحابية</span><strong>' + (cloud.connected ? 'متصلة' : 'غير متصلة') + '</strong></div>' +
+          '<div><span>الحساب السحابي</span><strong dir="ltr">' + esc(cloud.email || '—') + '</strong></div>' : '') +
+        '</div>' + (info.loadIssue ? '<div class="inline-note warn">' + esc(info.loadIssue) + '</div>' : '') +
+        (cloud ? '<div class="inline-note ' + (cloud.lastError ? 'danger' : '') + '">' +
+          (cloud.lastError ? 'آخر خطأ مزامنة: ' + esc(cloud.lastError) :
+            'البيانات مشتركة بين جميع الأجهزة والمتصفحات عبر Supabase. تُحدَّث اللوحات تلقائياً خلال 20 ثانية.') + '</div>' : '');
     };
     return head('إعدادات النظام', 'تخصيص البيانات العامة وقوالب الرسائل والنقاط',
       '<button class="btn" data-action="export-json">' + icon('download') + ' نسخة احتياطية</button>' +
@@ -85,7 +91,8 @@
       }).join('') + '</tbody></table></div></div></div>' +
       '<div class="card"><div class="card-head"><h3>' + icon('trash') + ' إدارة البيانات وحالة الحفظ</h3></div><div class="card-body">' +
       storageInfoHTML() +
-      '<div class="inline-note warn">تُحفظ البيانات داخل هذا المتصفح وعلى هذا العنوان فقط. إذا فتحت التطبيق من رابط مختلف أو متصفح آخر أو وضع التصفح الخاص، فلن تظهر سجلاتك. صدّر نسخة احتياطية قبل تغيير الجهاز أو مسح بيانات الموقع.</div>' +
+      (cloud ? '<div class="inline-note">النسخة المحلية هنا احتياطية فقط؛ المصدر الرسمي هو قاعدة البيانات السحابية المشتركة.</div>' :
+        '<div class="inline-note warn">تُحفظ البيانات داخل هذا المتصفح وعلى هذا العنوان فقط. إذا فتحت التطبيق من رابط مختلف أو متصفح آخر أو وضع التصفح الخاص، فلن تظهر سجلاتك. صدّر نسخة احتياطية قبل تغيير الجهاز أو مسح بيانات الموقع.</div>') +
       '<div class="form-actions"><button class="btn" data-action="export-json">' + icon('download') + ' تصدير كل البيانات (JSON)</button>' +
       '<button class="btn" data-action="import-json">' + icon('upload') + ' استعادة من ملف</button>' +
       (info.prev && info.prev.records ? '<button class="btn btn-primary" data-action="recover-previous">' + icon('clock') + ' استعادة النسخة السابقة (' + info.prev.records + ' سجل)</button>' : '') +

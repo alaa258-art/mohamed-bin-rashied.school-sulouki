@@ -400,9 +400,13 @@
     if (a === 'login-mini') { openParentHelpModal(); return; }
     if (a === 'teacher-register') { openTeacherRegisterModal(); return; }
     if (a === 'change-password') { openChangePasswordModal(); return; }
-    if (a === 'edit-parent-phone') { openParentPhoneModal(id); return; }
+    if (a === 'edit-parent-phone') { if (isDeveloper()) openParentPhoneModal(id); else S.toast('هذه الصلاحية للمطوّر فقط', 'error'); return; }
     if (a === 'import-data') { openImportModal(); return; }
-    if (a === 'logout') { S.ui.logged = false; renderLogin(); return; }
+    if (a === 'logout') {
+      if (S.cloud && S.cloud.enabled) S.cloud.signOut();
+      S.ui.logged = false; S.ui.userId = null; S.ui.portalStudentId = null; S.ui.view = 'dashboard';
+      renderLogin(); return;
+    }
     if (a === 'nav') {
       S.closeModal();
       const target = flat.find(function (x) { return x.id === canonicalView(el.dataset.view); });
@@ -421,10 +425,11 @@
       return;
     }
     if (a === 'board-tab') { S.ui.boardTab = el.dataset.tab; render(); return; }
-    if (a === 'add-student') { S.modals.studentForm(); return; }
-    if (a === 'edit-student') { S.modals.studentForm(id); return; }
-    if (a === 'delete-student') { S.modals.confirmDelete(id); return; }
+    if (a === 'add-student') { if (isDeveloper()) S.modals.studentForm(); else S.toast('هذه الصلاحية للمطوّر فقط', 'error'); return; }
+    if (a === 'edit-student') { if (isDeveloper()) S.modals.studentForm(id); else S.toast('هذه الصلاحية للمطوّر فقط', 'error'); return; }
+    if (a === 'delete-student') { if (isDeveloper()) S.modals.confirmDelete(id); else S.toast('هذه الصلاحية للمطوّر فقط', 'error'); return; }
     if (a === 'confirm-delete-student') {
+      if (!isDeveloper()) { S.toast('هذه الصلاحية للمطوّر فقط', 'error'); return; }
       S.state.students = S.state.students.filter(function (s) { return s.id !== id; });
       S.state.records = S.state.records.filter(function (r) { return r.studentId !== id; });
       S.state.notifications = S.state.notifications.filter(function (n) { return n.studentId !== id; });
@@ -588,38 +593,62 @@
     if (form === 'login') {
       const role = isPortalRole(S.ui.loginRole) ? 'portal' : (S.ui.loginRole || 'teacher');
       const identifier = role === 'portal' ? get('studentNo') : get('email');
-      const result = S.authenticate(role, identifier, get('password'));
-      if (!result.ok) { S.toast(result.msg, 'error'); return; }
-      const remember = f.querySelector('[name="remember"]');
-      try {
-        if (remember && remember.checked) localStorage.setItem('sulouki_remember', JSON.stringify({ role: role, identifier: identifier }));
-        else localStorage.removeItem('sulouki_remember');
-      } catch (e) { /* تخزين غير متاح */ }
-      S.ui.role = role;
-      S.ui.userId = result.user ? result.user.id : null;
-      S.ui.portalStudentId = result.studentId || null;
-      S.ui.view = defaultView(role);
-      S.ui.logged = true;
-      render();
-      S.toast('تم تسجيل الدخول بنجاح', 'success');
+      const password = get('password');
+      const rememberEl = f.querySelector('[name="remember"]');
+      const remember = !!(rememberEl && rememberEl.checked);
+      const btn = f.querySelector('[type="submit"]');
+      if (btn) btn.disabled = true;
+      const finish = function (result) {
+        if (btn) btn.disabled = false;
+        if (!result.ok) { S.toast(result.msg, 'error'); return; }
+        try {
+          if (remember) localStorage.setItem('sulouki_remember', JSON.stringify({ role: role, identifier: identifier }));
+          else localStorage.removeItem('sulouki_remember');
+        } catch (e) { /* تخزين غير متاح */ }
+        S.ui.role = role;
+        S.ui.userId = result.user ? result.user.id : null;
+        S.ui.portalStudentId = result.studentId || null;
+        S.ui.view = defaultView(role);
+        S.ui.logged = true;
+        render();
+        S.toast(S.cloud && S.cloud.enabled ? 'تم تسجيل الدخول ومزامنة البيانات' : 'تم تسجيل الدخول بنجاح', 'success');
+      };
+      if (S.cloud && S.cloud.enabled) {
+        S.cloud.signIn(role, identifier, password).then(finish).catch(function (e) {
+          if (btn) btn.disabled = false;
+          S.toast('تعذر تسجيل الدخول: ' + String(e.message || e), 'error');
+        });
+      } else {
+        finish(S.authenticate(role, identifier, password));
+      }
       return;
     }
 
     if (form === 'teacherRegister') {
-      const result = S.registerTeacher({ name: get('regName'), email: get('regEmail'), password: get('regPassword'), phone: get('regPhone') });
-      if (!result.ok) { S.toast(result.msg, 'error'); return; }
-      S.closeModal();
-      S.ui.loginRole = 'teacher';
-      renderLogin();
-      S.toast('تم إنشاء حسابك. سجل الدخول بالبريد الوزاري وكلمة المرور', 'success');
+      const payload = { name: get('regName'), email: get('regEmail'), password: get('regPassword'), phone: get('regPhone') };
+      const apply = function (result) {
+        if (!result.ok) { S.toast(result.msg, 'error'); return; }
+        S.closeModal();
+        S.ui.loginRole = 'teacher';
+        renderLogin();
+        S.toast('تم إنشاء حسابك. سجل الدخول بالبريد الوزاري وكلمة المرور', 'success');
+      };
+      if (S.cloud && S.cloud.enabled) {
+        S.cloud.registerTeacher(payload).then(apply).catch(function (e) { S.toast(String(e.message || e), 'error'); });
+      } else apply(S.registerTeacher(payload));
       return;
     }
 
     if (form === 'changePassword') {
-      const result = S.changePassword(S.ui.userId, get('currentPassword'), get('newPassword'));
-      if (!result.ok) { S.toast(result.msg, 'error'); return; }
-      S.closeModal();
-      S.toast(result.msg, 'success');
+      const payload = { userId: S.ui.userId, current: get('currentPassword'), next: get('newPassword') };
+      const apply = function (result) {
+        if (!result.ok) { S.toast(result.msg, 'error'); return; }
+        S.closeModal();
+        S.toast(result.msg, 'success');
+      };
+      if (S.cloud && S.cloud.enabled) {
+        S.cloud.changePassword(payload.userId, payload.current, payload.next).then(apply).catch(function (e) { S.toast(String(e.message || e), 'error'); });
+      } else apply(S.changePassword(payload.userId, payload.current, payload.next));
       return;
     }
 
@@ -878,8 +907,31 @@
   });
 
   /* ---------- التهيئة ---------- */
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', renderLogin);
-  else renderLogin();
+  function boot() {
+    if (S.cloud && S.cloud.enabled && S.cloud.restore) {
+      S.cloud.restore().then(function (r) {
+        if (r.ok) {
+          S.ui.role = r.role;
+          S.ui.userId = r.userId;
+          S.ui.portalStudentId = r.studentId || null;
+          S.ui.view = defaultView(r.role);
+          S.ui.logged = true;
+          render();
+          S.toast('تم استعادة الجلسة ومزامنة البيانات', 'success');
+          return;
+        }
+        renderLogin();
+      }).catch(function () { renderLogin(); });
+      return;
+    }
+    renderLogin();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+
+  window.addEventListener('sulouki:remote-update', function () {
+    if (S.ui.logged) render();
+  });
 
   /* تنبيه مبكر إذا فقدت السجلات أو تعذرت قراءة التخزين */
   setTimeout(function () {

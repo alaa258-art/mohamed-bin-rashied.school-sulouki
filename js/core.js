@@ -176,7 +176,7 @@ window.S = (function () {
     state = s;
     api.state = s;
     recalcAll();
-    saveState();
+    api.saveState();
   };
   const storageInfo = function () {
     let meta = null, prev = null;

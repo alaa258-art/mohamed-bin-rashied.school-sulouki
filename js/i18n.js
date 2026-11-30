@@ -624,7 +624,6 @@
     'لا توجد بيانات لعرض الخريطة الحرارية': 'No data available for the heatmap',
 
     /* بوابة الطالب/ولي الأمر وتسمية دراسة الحالة */
-    'كلمة المرور الافتراضية:': 'Default password:',
     'دراسة حالة': 'Case files',
     'دراسة حالة السلوك': 'Behavior case files',
     'دراسات حالة مفتوحة': 'Open case files',

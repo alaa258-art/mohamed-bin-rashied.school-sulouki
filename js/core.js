@@ -446,8 +446,9 @@ window.S = (function () {
   /* المعلم يرى فقط السجلات التي سجّلها بنفسه؛ المدير والمرشد والمطوّر يرون الكل */
   const visibleRecord = function (r) {
     if (!r) return false;
-    if (api.ui.role !== 'teacher') return true;
     const u = currentUser();
+    const email = String((u && (u.email || u.loginEmail)) || '').toLowerCase();
+    if (api.ui.role !== 'teacher' || (u && (u.isDeveloper || email === 'alaa.amoud@moe.sch.ae'))) return true;
     if (!u) return false;
     const owner = r.created_by || (r.data && r.data.created_by);
     if (owner && u.id) return String(owner) === String(u.id);

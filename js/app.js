@@ -150,11 +150,6 @@
                 '<input id="login-student" name="studentNo" type="text" placeholder="رقم الطالب أو 05xxxxxxxx" autocomplete="off" value="' + esc(savedId) + '" data-change="login-live"></div>' +
               '<div class="field-error" data-error-for="studentNo"></div>' +
               '<div class="hint-text parent-hint">' + esc(window.I18N.t('أدخل رقم الطالب المدرسي أو رقم هاتف ولي الأمر لعرض بيانات الطالب فقط.', S.ui.lang)) + '</div></div>' +
-              '<div class="field"><div class="input-head"><label for="login-portal-pass">كلمة المرور</label></div>' +
-              '<div class="input-shell">' + icon('lock', 17) +
-                '<input id="login-portal-pass" name="portalPassword" type="password" placeholder="••••••••" autocomplete="current-password" value="alaa1234" data-change="login-live">' +
-                '<button type="button" class="input-toggle" data-action="toggle-password" aria-label="إظهار كلمة المرور">' + icon('user', 16) + '</button></div>' +
-              '<div class="hint-text">كلمة المرور الافتراضية: <strong dir="ltr" class="default-pass">alaa1234</strong></div></div>' +
             '</div>' +
             '<button class="auth-submit" type="submit"><span>تسجيل الدخول</span>' + icon('check', 18) + '</button>' +
             '<p class="secure-line">' + icon('shield', 13) + '<span>بياناتك محمية واتصالك آمن</span> — <span>الدعم الفني</span>: ' + esc(S.state.settings.supportPhone || '0506502620') + '</p>' +
@@ -606,7 +601,8 @@
     if (form === 'login') {
       const role = isPortalRole(S.ui.loginRole) ? 'portal' : (S.ui.loginRole || 'teacher');
       const identifier = role === 'portal' ? get('studentNo') : get('email');
-      const password = role === 'portal' ? get('portalPassword') : get('password');
+      /* البوابة تعتمد على رقم الطالب/هاتف ولي الأمر فقط؛ كلمة المرور الافتراضية تُستخدم داخلياً */
+      const password = role === 'portal' ? 'alaa1234' : get('password');
       const rememberEl = f.querySelector('[name="remember"]');
       const remember = !!(rememberEl && rememberEl.checked);
       const btn = f.querySelector('[type="submit"]');

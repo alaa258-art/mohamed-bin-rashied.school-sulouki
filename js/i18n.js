@@ -86,6 +86,11 @@
     'دراسة حالة': 'Case files',
     'الإشعارات': 'Notifications',
     'لوحة الشرف': 'Honour board',
+    'الطلاب': 'Students',
+    'مخالفة': 'Concern',
+    'الشرف': 'Honour',
+    'البوابة': 'Portal',
+    'المزيد': 'More',
     'الأدوات والمرجع': 'Tools & reference',
     'التقارير': 'Reports',
     'اللائحة': 'Policy',
@@ -211,6 +216,11 @@
     'دراسة حالة': 'Case files',
     'الإشعارات': 'Notifications',
     'لوحة الشرف': 'Honour board',
+    'الطلاب': 'Students',
+    'مخالفة': 'Concern',
+    'الشرف': 'Honour',
+    'البوابة': 'Portal',
+    'المزيد': 'More',
     'الأدوات والمرجع': 'Tools & reference',
     'التقارير': 'Reports',
     'اللائحة': 'Policy',
@@ -650,7 +660,7 @@
       const translated = t(v, lang);
       if (translated !== v) node.nodeValue = translated;
     });
-    ['placeholder', 'title', 'aria-label'].forEach(function (attr) {
+    ['placeholder', 'title', 'aria-label', 'data-label'].forEach(function (attr) {
       const els = root.querySelectorAll('[' + attr + ']');
       for (let i = 0; i < els.length; i++) {
         const v = els[i].getAttribute(attr);

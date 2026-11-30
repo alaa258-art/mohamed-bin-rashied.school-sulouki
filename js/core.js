@@ -72,7 +72,9 @@ window.S = (function () {
     coin: '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 10h4.5a1.5 1.5 0 0 1 0 3H9"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     file: '<path d="M6 3h8l4 4v14H6V3Z"/><path d="M14 3v5h4M9 12h6M9 16h6"/>',
-    spark: '<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="M19 17l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7.7-2Z"/>'
+    spark: '<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="M19 17l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7.7-2Z"/>',
+    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'
   };
   const icon = function (name, size) {
     const p = ICONS[name] || ICONS.info;
@@ -571,6 +573,25 @@ window.S = (function () {
     root.appendChild(el);
     setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 3200);
   };
+  /* يضيف اسم العمود لكل خلية حتى تُعرض الجداول كبطاقات على الموبايل */
+  const labelTables = function (root) {
+    if (!root || !root.querySelectorAll) return;
+    root.querySelectorAll('table').forEach(function (table) {
+      const heads = Array.prototype.map.call(table.querySelectorAll('thead th'), function (th) {
+        return String(th.textContent || '').trim();
+      });
+      if (!heads.length) return;
+      table.querySelectorAll('tbody tr').forEach(function (tr) {
+        Array.prototype.forEach.call(tr.children, function (cell, i) {
+          if (cell.tagName !== 'TD' && cell.tagName !== 'TH') return;
+          if (cell.hasAttribute('colspan') || cell.hasAttribute('data-label')) return;
+          if (!heads[i]) return;
+          cell.setAttribute('data-label', heads[i]);
+        });
+      });
+    });
+  };
+
   let lastModalArgs = null;
   const openModal = function (title, body, foot, wide) {
     lastModalArgs = { title: title, body: body, foot: foot, wide: wide };
@@ -580,6 +601,7 @@ window.S = (function () {
       '<div class="modal-body">' + body + '</div>' +
       (foot ? '<div class="modal-foot">' + foot + '</div>' : '') + '</div>';
     root.hidden = false;
+    labelTables(root);
   };
   const closeModal = function () { const r = $('#modal-root'); r.hidden = true; r.innerHTML = ''; };
   const rerenderModal = function () {
@@ -632,6 +654,7 @@ window.S = (function () {
   api.balanceClass = balanceClass; api.balanceBadge = balanceBadge;
   api.options = options; api.barsHTML = barsHTML; api.charts = charts; api.toast = toast;
   api.openModal = openModal; api.closeModal = closeModal; api.rerenderModal = rerenderModal; api.download = download; api.toCSV = toCSV;
+  api.labelTables = labelTables;
   api.printWindow = printWindow; api.printDocWrap = printDocWrap;
 
   recalcAll();

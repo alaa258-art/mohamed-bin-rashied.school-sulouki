@@ -71,6 +71,7 @@
   /* ---------- الشاشات ---------- */
   function renderLogin() {
     $('#app').hidden = true;
+    document.body.classList.remove('nav-open');
     const el = $('#login-screen');
     el.style.display = 'block';
     let remembered = null;
@@ -184,6 +185,8 @@
     document.documentElement.lang = S.ui.lang;
     document.documentElement.dir = S.ui.lang === 'en' ? 'ltr' : 'rtl';
     document.body.classList.toggle('dark', !!S.ui.dark);
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.content = S.ui.dark ? '#102033' : '#0d2b45';
     document.title = S.ui.lang === 'en' ? 'Sulouki | School Behavior Management' : 'سلوكي | منصة إدارة السلوك المدرسي';
     const meta = document.querySelector('meta[name="description"]');
     if (meta) meta.content = S.ui.lang === 'en'
@@ -198,7 +201,8 @@
 
   function renderSidebar() {
     const u = S.currentUser();
-    let html = '<div class="brand"><div class="brand-mark">س</div><div class="brand-text"><strong>سلوكي</strong><small>إدارة السلوك المدرسي</small></div></div>';
+    let html = '<div class="brand"><div class="brand-mark">س</div><div class="brand-text"><strong>سلوكي</strong><small>إدارة السلوك المدرسي</small></div>' +
+      '<button class="sidebar-close" type="button" data-action="nav-close" aria-label="إغلاق القائمة">' + icon('x', 17) + '</button></div>';
     NAV.forEach(function (g) {
       const items = g.items.filter(allowed);
       if (!items.length) return;
@@ -219,9 +223,51 @@
     $('#sidebar').innerHTML = html;
   }
 
+  /* ---------- التنقل السريع على الموبايل ---------- */
+  const TAB_LABELS = {
+    dashboard: 'الرئيسية',
+    students: 'الطلاب',
+    newViolation: 'مخالفة',
+    records: 'السجلات',
+    positive: 'إيجابي',
+    leaderboard: 'الشرف',
+    portal: 'البوابة',
+    regulation: 'اللائحة',
+    approvals: 'الاعتماد',
+    cases: 'دراسة حالة',
+    notifications: 'الإشعارات'
+  };
+
+  function tabItems() {
+    const pick = function (ids) {
+      return ids.map(function (id) { return flat.find(function (x) { return x.id === id; }); })
+        .filter(function (x) { return x && allowed(x); });
+    };
+    if (isPortalRole(S.ui.role)) return pick(['portal', 'leaderboard', 'regulation']);
+    if (S.ui.role === 'teacher') return pick(['newViolation', 'positive', 'records', 'leaderboard']);
+    return pick(['dashboard', 'students', 'newViolation', 'records']);
+  }
+
+  function renderTabbar() {
+    const el = $('#tabbar');
+    if (!el) return;
+    const items = tabItems();
+    const currentOnTab = items.some(function (it) { return it.id === S.ui.view; });
+    el.style.gridTemplateColumns = 'repeat(' + (items.length + 1) + ', minmax(0, 1fr))';
+    el.innerHTML = items.map(function (it) {
+      const n = it.badge ? badgeCount(it.badge) : 0;
+      const label = TAB_LABELS[it.id] || it.label;
+      return '<button class="tab-item ' + (S.ui.view === it.id ? 'active' : '') + '" type="button" data-action="nav" data-view="' + it.id + '">' +
+        icon(it.icon, 21) + '<span>' + esc(label) + '</span>' + (n ? '<span class="count">' + n + '</span>' : '') + '</button>';
+    }).join('') +
+      '<button class="tab-item ' + (currentOnTab ? '' : 'active') + '" type="button" data-action="nav-more" aria-label="كل الصفحات">' +
+      icon('more', 21) + '<span>المزيد</span></button>';
+  }
+
   function renderTopbar() {
     const item = flat.find(function (x) { return x.id === S.ui.view; }) || flat[0];
-    $('#topbar').innerHTML = '<h2>' + esc(item ? item.label : 'سلوكي') + '</h2>' +
+    $('#topbar').innerHTML = '<button class="btn btn-sm nav-toggle" type="button" data-action="nav-toggle" aria-label="فتح القائمة">' + icon('menu', 16) + '</button>' +
+      '<h2>' + esc(item ? item.label : 'سلوكي') + '</h2>' +
       '<span class="crumb"><span>الرئيسية /</span> <span>' + esc(item ? item.label : '') + '</span></span><div class="topbar-spacer"></div>' +
       '<span class="top-chip credit-chip">إشراف: أ. عبدالله عيسى / أ. أحمد المغاوري — تصميم: أ. علاء عبدالسميع</span>' +
       '<span class="top-chip">' + esc(roleName()) + '</span>' +
@@ -239,11 +285,13 @@
     $('#app').hidden = false;
     renderSidebar();
     renderTopbar();
+    renderTabbar();
     const fn = S.views[S.ui.view] || S.views.dashboard;
     try { $('#view').innerHTML = fn(); }
     catch (e) {
       $('#view').innerHTML = '<div class="card"><div class="empty"><span class="big">!</span>تعذر عرض هذه الصفحة: ' + esc(e.message) + '</div></div>';
     }
+    S.labelTables($('#view'));
     applyLangAndTheme();
   }
 
@@ -408,10 +456,14 @@
       S.ui.logged = false; S.ui.userId = null; S.ui.portalStudentId = null; S.ui.view = 'dashboard';
       renderLogin(); return;
     }
+    if (a === 'nav-toggle') { document.body.classList.toggle('nav-open'); return; }
+    if (a === 'nav-close') { document.body.classList.remove('nav-open'); return; }
+    if (a === 'nav-more') { document.body.classList.add('nav-open'); return; }
     if (a === 'nav') {
       S.closeModal();
       const target = flat.find(function (x) { return x.id === canonicalView(el.dataset.view); });
       if (!target || !allowed(target)) { S.toast('هذه الصفحة غير متاحة لحسابك', 'error'); return; }
+      document.body.classList.remove('nav-open');
       S.ui.view = canonicalView(el.dataset.view);
       S.ui.draft = {};
       render();
@@ -976,7 +1028,14 @@
   }
 
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') S.closeModal();
+    if (e.key === 'Escape') {
+      if (document.body.classList.contains('nav-open')) { document.body.classList.remove('nav-open'); return; }
+      S.closeModal();
+    }
+  });
+
+  window.addEventListener('resize', function () {
+    if (window.innerWidth > 800) document.body.classList.remove('nav-open');
   });
 
   /* ---------- التهيئة ---------- */

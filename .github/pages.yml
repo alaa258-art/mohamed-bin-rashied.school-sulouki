@@ -1,0 +1,43 @@
+name: نشر سلوكي على GitHub Pages
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+
+      - name: configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: upload static site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          # ارفع محتويات مجلد sulouki إلى جذر المستودع حتى يعمل هذا المسار.
+          # إن تركت المجلد داخل المستودع، بدّل القيمة إلى: sulouki
+          path: .
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

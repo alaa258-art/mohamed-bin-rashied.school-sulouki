@@ -5,7 +5,7 @@
    ============================================================ */
 'use strict';
 
-const CACHE_NAME = 'sulouki-shell-v6';
+const CACHE_NAME = 'sulouki-shell-v7';
 const SHELL = [
   './',
   './index.html',

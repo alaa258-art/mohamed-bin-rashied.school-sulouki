@@ -133,14 +133,14 @@
       '<div class="grid grid-3" style="margin-top:14px">' +
       '<div class="stat"><div class="stat-ico">' + icon('alert') + '</div><div><div class="stat-val">' + c.violations + '</div><div class="stat-label">مخالفات</div></div></div>' +
       '<div class="stat success"><div class="stat-ico">' + icon('star') + '</div><div><div class="stat-val">+' + c.points + '</div><div class="stat-label">نقاط إيجابية</div></div></div>' +
-      '<div class="stat warn"><div class="stat-ico">' + icon('file') + '</div><div><div class="stat-val">' + cs.length + '</div><div class="stat-label">حالات دراسة</div></div></div></div>' +
+      '<div class="stat warn"><div class="stat-ico">' + icon('file') + '</div><div><div class="stat-val">' + cs.length + '</div><div class="stat-label">دراسة حالة</div></div></div></div>' +
       '<h4 style="color:var(--brand);margin:18px 0 8px">السجل الزمني</h4><div class="timeline">' +
       (rs.map(function (r) {
         return '<div class="tl-item ' + r.type + '"><div class="tl-head">' + esc(r.type === 'violation' ? R.degrees[r.degree].title : 'سلوك إيجابي') +
           ' <span class="badge ' + (r.type === 'violation' ? 'g' + r.degree : 'ok') + '">' + (r.type === 'violation' ? '-' : '+') + r.points + '</span></div>' +
           '<div class="tl-sub">' + fmt(r.date) + ' — ' + esc(r.teacher) + '</div><div class="tl-text">' + esc(r.itemText) + '</div></div>';
       }).join('') || '<div class="empty">لا توجد أحداث</div>') + '</div>' +
-      (cs.length ? '<h4 style="color:var(--brand);margin:10px 0 8px">حالات دراسة الحالة</h4>' + cs.map(function (x) {
+      (cs.length ? '<h4 style="color:var(--brand);margin:10px 0 8px">تفاصيل دراسة الحالة</h4>' + cs.map(function (x) {
         return '<div class="alert-item warning"><div class="meta"><strong>' + esc(x.reason) + '</strong><small>' + fmt(x.openedAt) + ' — ' + esc(x.status) + '</small></div></div>';
       }).join('') : '');
     S.openModal('الملف السلوكي للطالب', body,
@@ -161,7 +161,7 @@
       '<div class="form-row one"><label class="field-label">حالة الحالة</label><select name="status">' +
       S.options(['تم الحسم', 'محالة للإدارة', 'مستمرة تحت المتابعة'], c.status === 'مفتوحة' ? 'تم الحسم' : c.status) + '</select></div>' +
       '<div class="form-actions"><button class="btn btn-primary" type="submit">' + icon('check') + ' حفظ القرار</button></div></form>';
-    S.openModal('حسم حالة دراسة', body, foot());
+    S.openModal('حسم دراسة حالة', body, foot());
   };
 
   /* ---------- استعادة نسخة ---------- */

@@ -157,7 +157,7 @@
         rest('/app_settings?id=eq.1&select=data'),
         rest('/profiles?select=id,role,email,student_ids,is_developer,data'),
         rest('/students?select=data'),
-        rest('/records?select=data'),
+        rest('/records?select=data,created_by'),
         rest('/notifications?select=data'),
         rest('/cases?select=data'),
         rest('/decision_logs?select=data')
@@ -175,7 +175,7 @@
         settings: settingsRow.data || S.state.settings,
         users: users,
         students: tables[2].map(function (x) { return x.data; }),
-        records: tables[3].map(function (x) { return x.data; }),
+        records: tables[3].map(function (x) { return Object.assign({}, x.data, { created_by: x.created_by || null }); }),
         notifications: tables[4].map(function (x) { return x.data; }),
         cases: tables[5].map(function (x) { return x.data; }),
         decisionLog: tables[6].map(function (x) { return x.data; })
@@ -235,7 +235,8 @@
         return {
           id: r.id, student_id: r.studentId, type: r.type,
           degree: Number(r.degree) || 0, points: Number(r.points) || 0,
-          date: r.date, term: r.term || null, data: r, created_by: profile ? profile.id : null
+          date: r.date, term: r.term || null, data: r,
+          created_by: r.created_by || (profile ? profile.id : null)
         };
       }
     },

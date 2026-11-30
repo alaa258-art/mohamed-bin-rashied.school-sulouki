@@ -87,7 +87,7 @@
       stat('users', students.length, 'طلبة تحت المتابعة') +
       stat('alert', viol.length, 'مخالفات آخر 30 يوماً', 'danger') +
       stat('star', pos.length, 'سلوكيات إيجابية', 'success') +
-      stat('file', openCases.length, 'حالات دراسة مفتوحة', 'warn') +
+      stat('file', openCases.length, 'دراسات حالة مفتوحة', 'warn') +
       '</div>' +
       '<div class="grid grid-4" style="margin-bottom:18px">' +
       stat('chart', avg + ' / 100', 'متوسط الرصيد السلوكي', 'gold') +
@@ -282,7 +282,7 @@
   /* ---------------- الحالات ---------------- */
   v.cases = function () {
     const list = S.state.cases.slice().sort(function (a, b) { return (b.openedAt || '').localeCompare(a.openedAt || ''); });
-    return head('حالات دراسة السلوك', 'تُفتاح تلقائياً عند تكرار المخالفات أو عند الدرجة الثالثة والرابعة',
+    return head('دراسة حالة السلوك', 'تُفتاح تلقائياً عند تكرار المخالفات أو عند الدرجة الثالثة والرابعة',
       '<button class="btn" data-action="export-cases">' + icon('download') + ' تصدير CSV</button>') +
       '<div class="grid grid-2">' + (list.map(function (c) {
         const st = S.findStudent(c.studentId) || {};
@@ -295,7 +295,7 @@
           '<div class="form-actions"><button class="btn btn-sm" data-action="view-file" data-id="' + c.studentId + '">ملف الطالب</button>' +
           (c.status === 'مفتوحة' ? '<button class="btn btn-sm btn-primary" data-action="resolve-case" data-id="' + c.id + '">حسم الحالة</button>' : '') +
           '<button class="btn btn-sm" data-action="issue-warning" data-id="' + c.studentId + '">إصدار إنذار</button></div></div></div>';
-      }).join('') || '<div class="card"><div class="empty"><span class="big">✓</span>لا توجد حالات دراسة حالياً</div></div>') + '</div>';
+      }).join('') || '<div class="card"><div class="empty"><span class="big">✓</span>لا توجد دراسات حالة حالياً</div></div>') + '</div>';
   };
 
   /* ---------------- الإشعارات ---------------- */

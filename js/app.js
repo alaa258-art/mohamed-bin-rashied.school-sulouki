@@ -20,7 +20,7 @@
         { id: 'newViolation', label: 'تسجيل مخالفة', icon: 'alert', roles: ['principal', 'counselor', 'teacher'] },
         { id: 'positive', label: 'السلوك الإيجابي', icon: 'star', roles: ['principal', 'counselor', 'teacher'] },
         { id: 'records', label: 'السجلات', icon: 'list', roles: ['principal', 'counselor', 'teacher'] },
-        { id: 'cases', label: 'حالات دراسة', icon: 'file', roles: ['principal', 'counselor'], badge: 'cases' },
+        { id: 'cases', label: 'دراسة حالة', icon: 'file', roles: ['principal', 'counselor'], badge: 'cases' },
         { id: 'notifications', label: 'الإشعارات', icon: 'bell', roles: ['principal', 'counselor', 'teacher'] },
         { id: 'leaderboard', label: 'لوحة الشرف', icon: 'trophy', roles: ['principal', 'counselor', 'teacher', 'portal'] }
       ]
@@ -150,6 +150,11 @@
                 '<input id="login-student" name="studentNo" type="text" placeholder="رقم الطالب أو 05xxxxxxxx" autocomplete="off" value="' + esc(savedId) + '" data-change="login-live"></div>' +
               '<div class="field-error" data-error-for="studentNo"></div>' +
               '<div class="hint-text parent-hint">' + esc(window.I18N.t('أدخل رقم الطالب المدرسي أو رقم هاتف ولي الأمر لعرض بيانات الطالب فقط.', S.ui.lang)) + '</div></div>' +
+              '<div class="field"><div class="input-head"><label for="login-portal-pass">كلمة المرور</label></div>' +
+              '<div class="input-shell">' + icon('lock', 17) +
+                '<input id="login-portal-pass" name="portalPassword" type="password" placeholder="••••••••" autocomplete="current-password" value="alaa1234" data-change="login-live">' +
+                '<button type="button" class="input-toggle" data-action="toggle-password" aria-label="إظهار كلمة المرور">' + icon('user', 16) + '</button></div>' +
+              '<div class="hint-text">كلمة المرور الافتراضية: <span dir="ltr">alaa1234</span></div></div>' +
             '</div>' +
             '<button class="auth-submit" type="submit"><span>تسجيل الدخول</span>' + icon('check', 18) + '</button>' +
             '<p class="secure-line">' + icon('shield', 13) + '<span>بياناتك محمية واتصالك آمن</span> — <span>الدعم الفني</span>: ' + esc(S.state.settings.supportPhone || '0506502620') + '</p>' +
@@ -387,7 +392,8 @@
       return;
     }
     if (a === 'toggle-password') {
-      const input = $('#login-pass');
+      const shell = el.closest ? el.closest('.input-shell') : null;
+      const input = (shell && shell.querySelector('input')) || $('#login-pass');
       const btn = el;
       if (!input) return;
       const show = input.type === 'password';
@@ -600,7 +606,7 @@
     if (form === 'login') {
       const role = isPortalRole(S.ui.loginRole) ? 'portal' : (S.ui.loginRole || 'teacher');
       const identifier = role === 'portal' ? get('studentNo') : get('email');
-      const password = get('password');
+      const password = role === 'portal' ? get('portalPassword') : get('password');
       const rememberEl = f.querySelector('[name="remember"]');
       const remember = !!(rememberEl && rememberEl.checked);
       const btn = f.querySelector('[type="submit"]');
@@ -747,6 +753,7 @@
         points: R.degrees[deg].points, date: date, term: get('term') || S.termForDate(date),
         time: get('time') || S.nowTime(),
         teacher: get('teacher') || S.currentUser().name, note: get('note'), notified: false,
+        created_by: S.ui.userId || null,
         approved: deg <= 2, escalated: false, createdAt: new Date().toISOString()
       };
       S.state.records.push(rec);
@@ -754,7 +761,7 @@
       S.recalcBalance(st); S.saveState();
       S.ui.draft = { degree: String(deg), studentId: st.id, teacher: rec.teacher, term: rec.term, date: rec.date };
       render();
-      S.toast('تم تسجيل المخالفة وخصم ' + rec.points + ' درجة' + (cse ? ' — فُتحت حالة دراسة' : ''), 'success');
+      S.toast('تم تسجيل المخالفة وخصم ' + rec.points + ' درجة' + (cse ? ' — فُتحت دراسة حالة' : ''), 'success');
       return;
     }
 
@@ -772,6 +779,7 @@
         id: S.uid('rec'), studentId: st.id, type: 'positive', degree: 0, itemText: item,
         points: pts, date: date, term: term, time: S.nowTime(),
         teacher: get('teacher') || S.currentUser().name, note: get('note'),
+        created_by: S.ui.userId || null,
         notified: false, approved: true, escalated: false, createdAt: new Date().toISOString()
       });
       S.recalcBalance(st); S.saveState();

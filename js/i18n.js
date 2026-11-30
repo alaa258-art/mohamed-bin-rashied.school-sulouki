@@ -83,7 +83,7 @@
     'تسجيل مخالفة': 'Record a concern',
     'السلوك الإيجابي': 'Positive behavior',
     'السجلات': 'Records',
-    'حالات دراسة': 'Case files',
+    'دراسة حالة': 'Case files',
     'الإشعارات': 'Notifications',
     'لوحة الشرف': 'Honour board',
     'الأدوات والمرجع': 'Tools & reference',
@@ -98,7 +98,7 @@
     'طلبة تحت المتابعة': 'Students monitored',
     'مخالفات آخر 30 يوماً': 'Concerns in the last 30 days',
     'سلوكيات إيجابية': 'Positive behaviours',
-    'حالات دراسة مفتوحة': 'Open case files',
+    'دراسات حالة مفتوحة': 'Open case files',
     'متوسط الرصيد السلوكي': 'Average behavior score',
     'عقوبات بانتظار الاعتماد': 'Sanctions awaiting approval',
     'طلبة دون مستوى 80': 'Students below 80',
@@ -208,7 +208,7 @@
     'تسجيل مخالفة': 'Record a concern',
     'السلوك الإيجابي': 'Positive behavior',
     'السجلات': 'Records',
-    'حالات دراسة': 'Case files',
+    'دراسة حالة': 'Case files',
     'الإشعارات': 'Notifications',
     'لوحة الشرف': 'Honour board',
     'الأدوات والمرجع': 'Tools & reference',
@@ -225,7 +225,7 @@
     'نظرة شاملة على السلوك المدرسي': 'A whole-school overview of student behavior',
     'طلبة تحت المتابعة': 'Students monitored',
     'مخالفات آخر 30 يوماً': 'Concerns in the last 30 days',
-    'حالات دراسة مفتوحة': 'Open case files',
+    'دراسات حالة مفتوحة': 'Open case files',
     'متوسط الرصيد السلوكي': 'Average behavior score',
     'عقوبات بانتظار الاعتماد': 'Sanctions awaiting approval',
     'طلبة دون مستوى 80': 'Students below 80',
@@ -295,7 +295,7 @@
     'حسم الحالة': 'Resolve case',
     'إصدار إنذار': 'Issue warning',
     'ملف الطالب': 'Student file',
-    'لا توجد حالات دراسة حالياً': 'No case files at the moment',
+    'لا توجد دراسات حالة حالياً': 'No case files at the moment',
     'إشعارات أولياء الأمور': 'Parent notifications',
     'سجل الرسائل المرسلة عبر واتساب أو الرسائل النصية': 'Log of messages sent via WhatsApp or SMS',
     'إنشاء إشعار': 'New notification',
@@ -621,7 +621,17 @@
     'أقل كثافة': 'Lowest density',
     'أعلى كثافة': 'Highest density',
     'المؤشرات البصرية': 'Visual indicators',
-    'لا توجد بيانات لعرض الخريطة الحرارية': 'No data available for the heatmap'
+    'لا توجد بيانات لعرض الخريطة الحرارية': 'No data available for the heatmap',
+
+    /* بوابة الطالب/ولي الأمر وتسمية دراسة الحالة */
+    'كلمة المرور الافتراضية:': 'Default password:',
+    'دراسة حالة': 'Case files',
+    'دراسة حالة السلوك': 'Behavior case files',
+    'دراسات حالة مفتوحة': 'Open case files',
+    'تفاصيل دراسة الحالة': 'Case file details',
+    'حسم دراسة حالة': 'Resolve case file',
+    'فُتحت دراسة حالة': 'A case file was opened',
+    'لا توجد دراسات حالة حالياً': 'No case files at the moment'
   };
 
   function t(text, lang) {

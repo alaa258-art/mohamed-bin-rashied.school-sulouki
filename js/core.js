@@ -443,7 +443,17 @@ window.S = (function () {
   };
 
   const scopedStudents = function () { return state.students; };
-  const visibleRecord = function () { return true; };
+  /* المعلم يرى فقط السجلات التي سجّلها بنفسه؛ المدير والمرشد والمطوّر يرون الكل */
+  const visibleRecord = function (r) {
+    if (!r) return false;
+    if (api.ui.role !== 'teacher') return true;
+    const u = currentUser();
+    if (!u) return false;
+    const owner = r.created_by || (r.data && r.data.created_by);
+    if (owner && u.id) return String(owner) === String(u.id);
+    const name = String(u.name || '');
+    return !!name && String(r.teacher || '') === name;
+  };
   const balanceClass = function (b) { return b <= R.thresholds.unacceptableBalance ? 'low' : (b < R.thresholds.positiveBalance ? 'mid' : 'high'); };
   const balanceBadge = function (b) {
     const c = balanceClass(b);

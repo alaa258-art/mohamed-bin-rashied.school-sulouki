@@ -5,7 +5,7 @@
    ============================================================ */
 'use strict';
 
-const CACHE_NAME = 'sulouki-shell-v7';
+const CACHE_NAME = 'sulouki-shell-v8';
 const SHELL = [
   './',
   './index.html',
@@ -13,7 +13,7 @@ const SHELL = [
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/apple-touch-icon.png',
+  './icons/apple-touch-icon.png?v=8',
   './js/data-real.js',
   './js/i18n.js',
   './js/regulations.js',

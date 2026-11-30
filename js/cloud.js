@@ -475,6 +475,9 @@
 
   async function changePassword(userId, current, next) {
     if (!session) return { ok: false, msg: 'يجب تسجيل الدخول أولاً' };
+    if (!isDeveloperProfile(profile)) {
+      return { ok: false, msg: 'إعادة تعيين كلمة المرور من صلاحية المطوّر فقط' };
+    }
     try {
       const mapped = { email: profile.email };
       await auth('/token?grant_type=password', { email: mapped.email, password: current });
@@ -493,6 +496,37 @@
       return { ok: true, msg: 'تم تغيير كلمة المرور بنجاح' };
     } catch (e) {
       return { ok: false, msg: 'كلمة المرور الحالية غير صحيحة أو تعذر التغيير' };
+    }
+  }
+
+  /* حذف حساب كامل — المطوّر فقط، عبر دالة آمنة على الخادم */
+  async function deleteUser(email) {
+    if (!session) return { ok: false, msg: 'يجب تسجيل الدخول أولاً' };
+    if (!isDeveloperProfile(profile)) {
+      return { ok: false, msg: 'حذف الحسابات من صلاحية المطوّر فقط' };
+    }
+    const clean = String(email || '').trim().toLowerCase();
+    if (!clean) return { ok: false, msg: 'البريد المطلوب غير صحيح' };
+    if (clean === String(profile.email || '').toLowerCase()) {
+      return { ok: false, msg: 'لا يمكن حذف الحساب الحالي' };
+    }
+    try {
+      const res = await fetch(REST + '/rpc/sulouki_delete_user', {
+        method: 'POST',
+        headers: headers(),
+        body: JSON.stringify({ p_email: clean }),
+        cache: 'no-store'
+      });
+      const text = await res.text();
+      if (!res.ok) {
+        let msg = text;
+        try { const j = JSON.parse(text); msg = j.message || j.msg || j.hint || text; } catch (e) { /* نص عادي */ }
+        throw new Error(msg);
+      }
+      await loadRemote(true);
+      return { ok: true, msg: 'تم حذف الحساب نهائياً: ' + clean };
+    } catch (e) {
+      return { ok: false, msg: 'تعذر حذف الحساب: ' + String(e.message || e).slice(0, 250) };
     }
   }
 
@@ -529,6 +563,7 @@
     signOut: signOut,
     registerTeacher: registerTeacher,
     changePassword: changePassword,
+    deleteUser: deleteUser,
     reload: function () { return loadRemote(false); },
     flush: flush,
     status: function () {

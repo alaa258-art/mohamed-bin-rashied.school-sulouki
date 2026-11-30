@@ -210,8 +210,8 @@
     });
     const portalStudent = S.ui.portalStudentId ? S.findStudent(S.ui.portalStudentId) : null;
     const displayName = u ? u.name : (portalStudent ? portalStudent.name : '');
-    const passwordButton = isPortalRole(S.ui.role) ? '' :
-      '<button class="btn btn-sm" data-action="change-password" style="flex:1">' + icon('key', 13) + ' كلمة المرور</button>';
+    const passwordButton = (!isPortalRole(S.ui.role) && isDeveloper()) ?
+      '<button class="btn btn-sm" data-action="change-password" style="flex:1">' + icon('key', 13) + ' كلمة المرور</button>' : '';
     html += '<div class="sidebar-user"><strong>' + esc(displayName) + '</strong><span>' + esc(roleName()) + '</span>' +
       '<div style="margin-top:8px;display:flex;gap:6px">' + passwordButton +
       '<button class="btn btn-sm" data-action="logout" style="flex:1">' + icon('logout', 13) + ' تسجيل الخروج</button></div></div>' +
@@ -399,7 +399,7 @@
     if (a === 'forgot') { openForgotModal(); return; }
     if (a === 'login-mini') { openParentHelpModal(); return; }
     if (a === 'teacher-register') { openTeacherRegisterModal(); return; }
-    if (a === 'change-password') { openChangePasswordModal(); return; }
+    if (a === 'change-password') { if (isDeveloper()) openChangePasswordModal(); else S.toast('إعادة تعيين كلمة المرور من صلاحية المطوّر فقط', 'error'); return; }
     if (a === 'edit-parent-phone') { if (isDeveloper()) openParentPhoneModal(id); else S.toast('هذه الصلاحية للمطوّر فقط', 'error'); return; }
     if (a === 'import-data') { openImportModal(); return; }
     if (a === 'logout') {
@@ -493,6 +493,13 @@
     if (a === 'import-json') { S.modals.importForm(); return; }
     if (a === 'reset-data') { S.modals.confirmReset(); return; }
     if (a === 'recover-previous') { S.modals.confirmRecover(); return; }
+    if (a === 'delete-user') {
+      if (!(S.cloud && S.cloud.enabled && S.cloud.status && S.cloud.status().developer)) {
+        S.toast('حذف الحسابات من صلاحية المطوّر فقط', 'error'); return;
+      }
+      openDeleteUserModal(el.dataset.email || '', el.dataset.name || '');
+      return;
+    }
     if (a === 'confirm-recover') {
       const res = S.recoverPrevious();
       S.closeModal();
@@ -850,15 +857,15 @@
 
   function openForgotModal() {
     S.openModal('استعادة كلمة المرور',
-      '<p>لأسباب أمنية، تتم إعادة تعيين كلمة المرور من قبل مدير المدرسة أو المرشد الأكاديمي.</p>' +
-      '<div class="inline-note warn">تواصل مع الدعم الفني: 0506502620، أو مع الأستاذ أحمد المغاوري: 0542147656.</div>' +
+      '<p>لأسباب أمنية، تتم إعادة تعيين كلمة المرور من قبل المطوّر فقط، ولا يستطيع المدير أو المرشد الأكاديمي القيام بذلك.</p>' +
+      '<div class="inline-note warn">تواصل مع المطوّر أ. علاء محمد عبدالسميع: 0507199534، أو الدعم الفني: 0506502620.</div>' +
       '<div class="form-actions"><button class="btn btn-primary" type="button" data-action="close-modal">حسناً</button></div>');
   }
 
   function openParentHelpModal() {
     S.openModal('دليل ولي الأمر',
       '<p>لا يلزم إنشاء حساب منفصل لولي الأمر. اختر «ولي أمر» ثم أدخل <strong>الرقم المدرسي للابن</strong> كما يظهر في كشف الطلاب.</p>' +
-      '<div class="inline-note">لتعديل رقم الهاتف أو إضافته، يرجى التواصل مع مدير المدرسة من شاشة إدارة الطلاب.</div>' +
+      '<div class="inline-note">لتعديل رقم الهاتف أو إضافته، يرجى التواصل مع المطوّر من شاشة إدارة الطلاب.</div>' +
       '<div class="form-actions"><button class="btn btn-primary" type="button" data-action="close-modal">حسناً</button></div>');
   }
 

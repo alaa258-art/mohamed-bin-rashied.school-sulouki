@@ -154,7 +154,7 @@
               '<div class="input-shell">' + icon('lock', 17) +
                 '<input id="login-portal-pass" name="portalPassword" type="password" placeholder="••••••••" autocomplete="current-password" value="alaa1234" data-change="login-live">' +
                 '<button type="button" class="input-toggle" data-action="toggle-password" aria-label="إظهار كلمة المرور">' + icon('user', 16) + '</button></div>' +
-              '<div class="hint-text">كلمة المرور الافتراضية: <span dir="ltr">alaa1234</span></div></div>' +
+              '<div class="hint-text">كلمة المرور الافتراضية: <strong dir="ltr" class="default-pass">alaa1234</strong></div></div>' +
             '</div>' +
             '<button class="auth-submit" type="submit"><span>تسجيل الدخول</span>' + icon('check', 18) + '</button>' +
             '<p class="secure-line">' + icon('shield', 13) + '<span>بياناتك محمية واتصالك آمن</span> — <span>الدعم الفني</span>: ' + esc(S.state.settings.supportPhone || '0506502620') + '</p>' +

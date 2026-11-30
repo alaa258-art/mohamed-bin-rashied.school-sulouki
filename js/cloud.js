@@ -531,6 +531,38 @@
     }
   }
 
+  /* تغيير كلمة مرور أي مستخدم — المطوّر فقط، عبر دالة آمنة على الخادم */
+  async function adminSetPassword(email, newPassword) {
+    if (!session) return { ok: false, msg: 'يجب تسجيل الدخول أولاً' };
+    if (!isDeveloperProfile(profile)) {
+      return { ok: false, msg: 'تغيير كلمات مرور المستخدمين من صلاحية المطوّر فقط' };
+    }
+    const clean = String(email || '').trim().toLowerCase();
+    const next = String(newPassword || '');
+    if (!clean) return { ok: false, msg: 'البريد المطلوب غير صحيح' };
+    if (next.length < 6) return { ok: false, msg: 'كلمة المرور الجديدة يجب ألا تقل عن 6 أحرف' };
+    if (clean === String(profile.email || '').toLowerCase()) {
+      return { ok: false, msg: 'استخدم زر تغيير كلمة المرور الخاصة بك' };
+    }
+    try {
+      const res = await fetch(REST + '/rpc/sulouki_admin_set_password', {
+        method: 'POST',
+        headers: headers(),
+        body: JSON.stringify({ p_email: clean, p_new_password: next }),
+        cache: 'no-store'
+      });
+      const text = await res.text();
+      if (!res.ok) {
+        let msg = text;
+        try { const j = JSON.parse(text); msg = j.message || j.msg || j.hint || text; } catch (e) { /* نص عادي */ }
+        throw new Error(msg);
+      }
+      return { ok: true, msg: 'تم تغيير كلمة المرور: ' + clean };
+    } catch (e) {
+      return { ok: false, msg: 'تعذر تغيير كلمة المرور: ' + String(e.message || e).slice(0, 250) };
+    }
+  }
+
   function startPolling() {
     if (pollTimer) return;
     pollTimer = setInterval(async function () {
@@ -565,6 +597,7 @@
     registerTeacher: registerTeacher,
     changePassword: changePassword,
     deleteUser: deleteUser,
+    adminSetPassword: adminSetPassword,
     reload: function () { return loadRemote(false); },
     flush: flush,
     status: function () {

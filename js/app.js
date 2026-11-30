@@ -501,6 +501,13 @@
       openDeleteUserModal(el.dataset.email || '', el.dataset.name || '');
       return;
     }
+    if (a === 'admin-password') {
+      if (!(S.cloud && S.cloud.enabled && S.cloud.status && S.cloud.status().developer)) {
+        S.toast('تغيير كلمات مرور المستخدمين من صلاحية المطوّر فقط', 'error'); return;
+      }
+      openAdminPasswordModal(el.dataset.email || '', el.dataset.name || '');
+      return;
+    }
     if (a === 'confirm-recover') {
       const res = S.recoverPrevious();
       S.closeModal();
@@ -659,6 +666,23 @@
       if (S.cloud && S.cloud.enabled && S.cloud.deleteUser) {
         S.cloud.deleteUser(email).then(apply).catch(function (e) { S.toast(String(e.message || e), 'error'); });
       } else apply({ ok: false, msg: 'حذف الحسابات متاح فقط في الوضع السحابي' });
+      return;
+    }
+
+    if (form === 'adminSetPassword') {
+      const email = get('adminEmail');
+      const next = get('adminNewPassword');
+      const confirm = get('adminConfirmPassword');
+      if (next.length < 6) { S.toast('كلمة المرور يجب ألا تقل عن 6 أحرف', 'error'); return; }
+      if (next !== confirm) { S.toast('تأكيد كلمة المرور غير مطابق', 'error'); return; }
+      const apply = function (result) {
+        if (!result.ok) { S.toast(result.msg, 'error'); return; }
+        S.closeModal();
+        S.toast(result.msg + ' — أبلغ المعلم بالكلمة الجديدة', 'success');
+      };
+      if (S.cloud && S.cloud.enabled && S.cloud.adminSetPassword) {
+        S.cloud.adminSetPassword(email, next).then(apply).catch(function (e) { S.toast(String(e.message || e), 'error'); });
+      } else apply({ ok: false, msg: 'تغيير كلمات مرور المستخدمين متاح فقط في الوضع السحابي' });
       return;
     }
 
@@ -895,6 +919,19 @@
       '<div class="inline-note danger"><strong>' + esc(name || '—') + '</strong><br><span dir="ltr">' + esc(email) + '</span></div>' +
       '<div class="inline-note warn">لا يمكن التراجع عن هذا الإجراء. ستبقى السجلات الخاصة بهذا المستخدم محفوظة، لكنه لن يستطيع الدخول مجدداً. سيُدوَّن الحذف في سجل التدقيق.</div>' +
       '<div class="form-actions"><button class="btn btn-danger" type="submit">تأكيد الحذف النهائي</button>' +
+      '<button class="btn" type="button" data-action="close-modal">إلغاء</button></div></form>');
+  }
+
+  function openAdminPasswordModal(email, name) {
+    S.openModal('تغيير كلمة مرور مستخدم',
+      '<form data-form="adminSetPassword" novalidate>' +
+      '<input type="hidden" name="adminEmail" value="' + esc(email) + '">' +
+      '<p>سيتم تغيير كلمة مرور الحساب التالي فوراً:</p>' +
+      '<div class="inline-note"><strong>' + esc(name || '—') + '</strong><br><span dir="ltr">' + esc(email) + '</span></div>' +
+      '<div class="field"><label class="field-label">كلمة المرور الجديدة</label><input name="adminNewPassword" type="password" placeholder="6 أحرف على الأقل"></div>' +
+      '<div class="field"><label class="field-label">تأكيد كلمة المرور</label><input name="adminConfirmPassword" type="password" placeholder="أعد كتابة كلمة المرور"></div>' +
+      '<div class="inline-note warn">كلمات المرور مخزّنة كتجزئة في Supabase ولا يمكن عرضها، لكن يمكنك تعيين كلمة جديدة هنا في أي وقت. سيُدوَّن التغيير في سجل التدقيق.</div>' +
+      '<div class="form-actions"><button class="btn btn-primary" type="submit">تغيير كلمة المرور</button>' +
       '<button class="btn" type="button" data-action="close-modal">إلغاء</button></div></form>');
   }
 

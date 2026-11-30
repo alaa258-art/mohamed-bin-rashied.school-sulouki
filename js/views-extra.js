@@ -84,20 +84,29 @@
       '<button class="btn btn-primary" type="submit">' + icon('check') + ' حفظ القوالب</button></div></div></div></form>' +
       '<div class="card"><div class="card-head"><h3>' + icon('users') + ' الصفوف والمستخدمون</h3></div><div class="card-body">' +
       '<p style="font-size:12px;color:var(--muted)">الصفوف المعتمدة: ' + s.classes.map(function (c) { return '<span class="chip">' + esc(c) + '</span>'; }).join('') + '</p>' +
-      '<div class="table-wrap"><table><thead><tr><th>المستخدم</th><th>البريد</th><th>الصلاحية</th><th>الصف/المتابعة</th>' +
+      '<div class="table-wrap"><table><thead><tr><th>المستخدم</th><th>البريد</th>' +
+      (cloud && cloud.developer ? '<th>كلمة المرور</th>' : '') +
+      '<th>الصلاحية</th><th>الصف/المتابعة</th>' +
       (cloud && cloud.developer ? '<th>إجراء</th>' : '') + '</tr></thead><tbody>' +
       S.state.users.map(function (u) {
         const r = R.roles.find(function (x) { return x.id === u.role; });
         const email = String(u.email || u.loginEmail || '—');
         const self = !!(cloud && cloud.email && email.toLowerCase() === String(cloud.email).toLowerCase());
-        const del = (cloud && cloud.developer && !self && email !== '—') ?
-          '<button class="btn btn-sm btn-danger" data-action="delete-user" data-email="' + esc(email) + '" data-name="' + esc(u.name) + '">' +
-          icon('trash', 13) + ' حذف الحساب</button>' : (self ? '<span class="hint">الحساب الحالي</span>' : '—');
-        return '<tr><td>' + esc(u.name) + '</td><td dir="ltr" style="text-align:left">' + esc(email) + '</td><td>' +
-          esc(r ? r.name : u.role) + '</td><td>' + esc(u.className || 'الكل') + '</td>' +
-          (cloud && cloud.developer ? '<td class="no-print">' + del + '</td>' : '') + '</tr>';
+        const pass = (cloud && cloud.developer) ?
+          (self ? '<span class="hint">حسابك</span>' : '<span class="hint" dir="ltr" title="مخزّنة كتجزئة — يمكن تغييرها">••••••••</span>') : '';
+        const actions = !cloud || !cloud.developer ? '' :
+          (self ? '<span class="hint">الحساب الحالي</span>' :
+            '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+            (email !== '—' ? '<button class="btn btn-sm btn-primary" data-action="admin-password" data-email="' + esc(email) + '" data-name="' + esc(u.name) + '">' +
+              icon('key', 13) + ' تغيير كلمة المرور</button>' : '') +
+            (email !== '—' ? '<button class="btn btn-sm btn-danger" data-action="delete-user" data-email="' + esc(email) + '" data-name="' + esc(u.name) + '">' +
+              icon('trash', 13) + ' حذف الحساب</button>' : '') + '</div>');
+        return '<tr><td>' + esc(u.name) + '</td><td dir="ltr" style="text-align:left">' + esc(email) + '</td>' +
+          (cloud && cloud.developer ? '<td class="no-print">' + pass + '</td>' : '') +
+          '<td>' + esc(r ? r.name : u.role) + '</td><td>' + esc(u.className || 'الكل') + '</td>' +
+          (cloud && cloud.developer ? '<td class="no-print">' + actions + '</td>' : '') + '</tr>';
       }).join('') + '</tbody></table></div>' +
-      (cloud && cloud.developer ? '<div class="inline-note warn">حذف الحساب نهائي من Supabase Auth وقاعدة البيانات. لا يمكن حذف الحساب الحالي، ويُسجَّل كل حذف في سجل التدقيق.</div>' : '') +
+      (cloud && cloud.developer ? '<div class="inline-note warn">كلمات المرور مخزّنة كتجزئة في Supabase ولا يمكن عرضها، لكن يمكنك تغيير كلمة مرور أي مستخدم في أي وقت؛ التغيير موثّق في سجل التدقيق. حذف الحساب نهائي ولا يمكن حذف الحساب الحالي.</div>' : '') +
       '</div></div>' +
       '<div class="card"><div class="card-head"><h3>' + icon('trash') + ' إدارة البيانات وحالة الحفظ</h3></div><div class="card-body">' +
       storageInfoHTML() +

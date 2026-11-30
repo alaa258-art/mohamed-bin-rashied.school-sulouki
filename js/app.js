@@ -646,6 +646,20 @@
       return;
     }
 
+    if (form === 'confirmDeleteUser') {
+      const email = get('email');
+      const apply = function (result) {
+        if (!result.ok) { S.toast(result.msg, 'error'); return; }
+        S.closeModal();
+        S.toast(result.msg, 'success');
+        render();
+      };
+      if (S.cloud && S.cloud.enabled && S.cloud.deleteUser) {
+        S.cloud.deleteUser(email).then(apply).catch(function (e) { S.toast(String(e.message || e), 'error'); });
+      } else apply({ ok: false, msg: 'حذف الحسابات متاح فقط في الوضع السحابي' });
+      return;
+    }
+
     if (form === 'changePassword') {
       const payload = { userId: S.ui.userId, current: get('currentPassword'), next: get('newPassword') };
       const apply = function (result) {
@@ -867,6 +881,17 @@
       '<p>لا يلزم إنشاء حساب منفصل لولي الأمر. اختر «ولي أمر» ثم أدخل <strong>الرقم المدرسي للابن</strong> كما يظهر في كشف الطلاب.</p>' +
       '<div class="inline-note">لتعديل رقم الهاتف أو إضافته، يرجى التواصل مع المطوّر من شاشة إدارة الطلاب.</div>' +
       '<div class="form-actions"><button class="btn btn-primary" type="button" data-action="close-modal">حسناً</button></div>');
+  }
+
+  function openDeleteUserModal(email, name) {
+    S.openModal('حذف حساب مستخدم نهائياً',
+      '<form data-form="confirmDeleteUser">' +
+      '<input type="hidden" name="email" value="' + esc(email) + '">' +
+      '<p>ستتم إزالة الحساب التالي من نظام الدخول وقاعدة البيانات بشكل نهائي:</p>' +
+      '<div class="inline-note danger"><strong>' + esc(name || '—') + '</strong><br><span dir="ltr">' + esc(email) + '</span></div>' +
+      '<div class="inline-note warn">لا يمكن التراجع عن هذا الإجراء. ستبقى السجلات الخاصة بهذا المستخدم محفوظة، لكنه لن يستطيع الدخول مجدداً. سيُدوَّن الحذف في سجل التدقيق.</div>' +
+      '<div class="form-actions"><button class="btn btn-danger" type="submit">تأكيد الحذف النهائي</button>' +
+      '<button class="btn" type="button" data-action="close-modal">إلغاء</button></div></form>');
   }
 
   function openChangePasswordModal() {

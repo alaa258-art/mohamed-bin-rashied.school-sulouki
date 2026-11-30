@@ -84,11 +84,21 @@
       '<button class="btn btn-primary" type="submit">' + icon('check') + ' حفظ القوالب</button></div></div></div></form>' +
       '<div class="card"><div class="card-head"><h3>' + icon('users') + ' الصفوف والمستخدمون</h3></div><div class="card-body">' +
       '<p style="font-size:12px;color:var(--muted)">الصفوف المعتمدة: ' + s.classes.map(function (c) { return '<span class="chip">' + esc(c) + '</span>'; }).join('') + '</p>' +
-      '<div class="table-wrap"><table><thead><tr><th>المستخدم</th><th>الصلاحية</th><th>الصف/المتابعة</th></tr></thead><tbody>' +
+      '<div class="table-wrap"><table><thead><tr><th>المستخدم</th><th>البريد</th><th>الصلاحية</th><th>الصف/المتابعة</th>' +
+      (cloud && cloud.developer ? '<th>إجراء</th>' : '') + '</tr></thead><tbody>' +
       S.state.users.map(function (u) {
         const r = R.roles.find(function (x) { return x.id === u.role; });
-        return '<tr><td>' + esc(u.name) + '</td><td>' + esc(r ? r.name : u.role) + '</td><td>' + esc(u.className || 'الكل') + '</td></tr>';
-      }).join('') + '</tbody></table></div></div></div>' +
+        const email = String(u.email || u.loginEmail || '—');
+        const self = !!(cloud && cloud.email && email.toLowerCase() === String(cloud.email).toLowerCase());
+        const del = (cloud && cloud.developer && !self && email !== '—') ?
+          '<button class="btn btn-sm btn-danger" data-action="delete-user" data-email="' + esc(email) + '" data-name="' + esc(u.name) + '">' +
+          icon('trash', 13) + ' حذف الحساب</button>' : (self ? '<span class="hint">الحساب الحالي</span>' : '—');
+        return '<tr><td>' + esc(u.name) + '</td><td dir="ltr" style="text-align:left">' + esc(email) + '</td><td>' +
+          esc(r ? r.name : u.role) + '</td><td>' + esc(u.className || 'الكل') + '</td>' +
+          (cloud && cloud.developer ? '<td class="no-print">' + del + '</td>' : '') + '</tr>';
+      }).join('') + '</tbody></table></div>' +
+      (cloud && cloud.developer ? '<div class="inline-note warn">حذف الحساب نهائي من Supabase Auth وقاعدة البيانات. لا يمكن حذف الحساب الحالي، ويُسجَّل كل حذف في سجل التدقيق.</div>' : '') +
+      '</div></div>' +
       '<div class="card"><div class="card-head"><h3>' + icon('trash') + ' إدارة البيانات وحالة الحفظ</h3></div><div class="card-body">' +
       storageInfoHTML() +
       (cloud ? '<div class="inline-note">النسخة المحلية هنا احتياطية فقط؛ المصدر الرسمي هو قاعدة البيانات السحابية المشتركة.</div>' :
